@@ -50,6 +50,13 @@ jobs:
       - name: Chromium
         if: matrix.browser == 'chrome'
         run: npx playwright install --with-deps --no-shell chromium
+      # Firefox plays Opus in MP4 and H.264 only with the system's libavcodec,
+      # which the runner does not have.
+      - name: ffmpeg
+        if: matrix.browser == 'firefox'
+        uses: ./.github/actions/packages
+        with:
+          packages: ffmpeg
       - run: node build.js
       - name: tests in the browser
         env:
