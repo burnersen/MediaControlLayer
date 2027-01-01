@@ -18,7 +18,7 @@ const TYPES = { ".webm": "video/webm", ".mp4": "video/mp4", ".m4s": "video/mp4",
 const FILM = "/media/film-720.webm";
 const STYLE = "<style>body{margin:0;font:16px sans-serif}.box{position:relative;width:800px;height:450px;background:#000;margin:20px}.box video{width:100%;height:100%}.long{height:3000px}</style>";
 const page = (body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>test</title>${STYLE}</head><body>${body}</body></html>`;
-const stream = (script, libs, box = '<div class="box" id="box"><video id="v"></video></div>') => page(`${box}${libs.map((l) => (l.endsWith(".css") ? `<link rel="stylesheet" href="/lib/${l}">` : `<script src="/lib/${l}"></script>`)).join("")}<script>const v=document.querySelector("video");${script}</script>`);
+const stream = (script, libs, box = '<div class="box" id="box"><video id="v"></video></div>') => page(`${box}${libs.map((l) => (l.endsWith(".css") ? `<link rel="stylesheet" href="/lib/${l}">` : `<script src="/lib/${l}"></script>`)).join("")}<script>const v=document.querySelector("video");window.trouble=[];${script}</script>`);
 
 const PAGES = {
   // Plain page: a video, a text field, a slider and a lot to scroll.
@@ -34,12 +34,12 @@ const PAGES = {
   letterbox: page(`<div class="box" id="box" style="width:600px;height:600px"><video id="v" src="${FILM}" style="position:absolute;width:600px;height:337.5px;left:0;top:131.25px"></video><button class="my-fullscreen-button" style="position:absolute;bottom:4px;right:4px" onclick="document.getElementById('box').requestFullscreen()">full</button></div>`),
   rate: page(`<div class="box"><video id="v" src="${FILM}"></video></div><script>const v=document.querySelector("video");v.addEventListener("playing",()=>setTimeout(()=>{v.playbackRate=1},300))</script>`),
   sources: page(`<div class="box"><video id="v"><source src="${FILM}" label="720p" type="video/webm"><source src="/media/film-360.webm" label="360p" type="video/webm"></video></div>`),
-  hls: stream('const hls=new Hls();hls.loadSource("/media/master.m3u8");hls.attachMedia(v);', ["hls.js/dist/hls.js"]),
+  hls: stream('const hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>trouble.push(d.details+" "+(d.error||d.reason||"")));hls.loadSource("/media/master.m3u8");hls.attachMedia(v);', ["hls.js/dist/hls.js"]),
   // The same library without a global name, like in most players.
-  hlsHidden: stream('(()=>{const H=self.__h;delete self.__h;const h=new H();h.loadSource("/media/master.m3u8");h.attachMedia(v)})()', ["hidden-hls.js"]),
+  hlsHidden: stream('(()=>{const H=self.__h;delete self.__h;const h=new H();h.on(H.Events.ERROR,(_,d)=>trouble.push(d.details+" "+(d.error||d.reason||"")));h.loadSource("/media/master.m3u8");h.attachMedia(v)})()', ["hidden-hls.js"]),
   dash: stream('const p=dashjs.MediaPlayer().create();p.initialize(v,"/media/stream.mpd",false);', ["dashjs/dist/modern/umd/dash.all.min.js"]),
-  shaka: stream('(async()=>{const p=new shaka.Player();await p.attach(v);await p.load("/media/stream.mpd")})()', ["shaka-player/dist/shaka-player.compiled.js"]),
-  videojs: stream('const p=videojs("v",{fluid:false,width:800,height:450,controls:true,html5:{vhs:{overrideNative:true}}});p.src({src:"/media/master.m3u8",type:"application/x-mpegURL"});', ["video.js/dist/video-js.css", "video.js/dist/video.js"], '<div class="box"><video id="v" class="video-js"></video></div>'),
+  shaka: stream('(async()=>{const p=new shaka.Player();await p.attach(v);await p.load("/media/stream.mpd")})().catch(e=>trouble.push("shaka "+e.code+" "+e.data))', ["shaka-player/dist/shaka-player.compiled.js"]),
+  videojs: stream('const p=videojs("v",{fluid:false,width:800,height:450,controls:true,html5:{vhs:{overrideNative:true}}});p.on("error",()=>trouble.push("video.js "+p.error()?.message));p.src({src:"/media/master.m3u8",type:"application/x-mpegURL"});', ["video.js/dist/video-js.css", "video.js/dist/video.js"], '<div class="box"><video id="v" class="video-js"></video></div>'),
   plyr: stream("new Plyr(v,{iconUrl:'',blankVideo:''})", ["plyr/dist/plyr.css", "plyr/dist/plyr.js"], `<div class="box"><video id="v"><source src="${FILM}" size="720" type="video/webm"><source src="/media/film-360.webm" size="360" type="video/webm"></video></div>`),
   // JW Player is not free, so this is a stand-in with the same calls.
   jwplayer: stream(`const files=[null,"${FILM}","/media/film-360.webm"];let at=0;v.src=files[1];

@@ -393,6 +393,10 @@ function quality(name, expected = ["Automatic", "720p", "360p", "180p"]) {
   };
 }
 
+const ABOUT = `(()=>{const x=document.querySelector("video");const can=(t)=>globalThis.MediaSource?.isTypeSupported(t);
+  return JSON.stringify({browser:navigator.userAgent.split(" ").pop(),trouble:window.trouble,ready:x?.readyState,network:x?.networkState,error:x?.error?.message,src:x?.currentSrc,
+    vp9:can('video/mp4;codecs="vp09.00.31.08"'),opus:can('audio/mp4;codecs="opus"'),both:can('video/mp4;codecs="vp09.00.31.08,opus"')})})()`;
+
 async function run(which, only, workers) {
   const server = await serve();
   const base = `http://localhost:${server.address().port}`;
@@ -433,6 +437,9 @@ async function run(which, only, workers) {
         } catch (error) {
           failed.push(name);
           console.log(`[ERROR] ${name}\n        ${String(error.message).replaceAll("\n", "\n        ")}`);
+          // What the page knows about it, for failures that only show elsewhere.
+          const about = await b.eval(ABOUT).catch((e) => String(e));
+          console.log(`        ${about}`);
         }
       }
     } finally {
