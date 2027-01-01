@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MPD xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="urn:mpeg:dash:schema:mpd:2011"
+	xmlns:xlink="http://www.w3.org/1999/xlink"
+	xsi:schemaLocation="urn:mpeg:DASH:schema:MPD:2011 http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd"
+	profiles="urn:mpeg:dash:profile:isoff-live:2011"
+	type="static"
+	mediaPresentationDuration="PT1M30.0S"
+	maxSegmentDuration="PT4.0S"
+	minBufferTime="PT8.0S">
+	<ProgramInformation>
+	</ProgramInformation>
+	<ServiceDescription id="0">
+	</ServiceDescription>
+	<Period id="0" start="PT0.0S">
+		<AdaptationSet id="0" contentType="video" startWithSAP="1" segmentAlignment="true" bitstreamSwitching="true" frameRate="8/1" maxWidth="1280" maxHeight="720" par="16:9">
+			<Representation id="0" mimeType="video/mp4" codecs="vp09.00.31.08" bandwidth="60000" width="1280" height="720" sar="1:1">
+				<BaseURL>stream-stream0.mp4</BaseURL>
+				<SegmentList timescale="1000000" duration="4000000" startNumber="1">
+					<Initialization range="0-810" />
+					<SegmentURL mediaRange="811-3546" indexRange="811-862" />
+					<SegmentURL mediaRange="3547-6034" indexRange="3547-3598" />
+					<SegmentURL mediaRange="6035-8476" indexRange="6035-6086" />
+					<SegmentURL mediaRange="8477-10946" indexRange="8477-8528" />
+					<SegmentURL mediaRange="10947-13396" indexRange="10947-10998" />
+					<SegmentURL mediaRange="13397-16637" indexRange="13397-13448" />
+					<SegmentURL mediaRange="16638-18886" indexRange="16638-16689" />
+					<SegmentURL mediaRange="18887-21140" indexRange="18887-18938" />
+					<SegmentURL mediaRange="21141-23393" indexRange="21141-21192" />
+					<SegmentURL mediaRange="23394-25637" indexRange="23394-23445" />
+					<SegmentURL mediaRange="25638-28713" indexRange="25638-25689" />
+					<SegmentURL mediaRange="28714-31471" indexRange="28714-28765" />
+					<SegmentURL mediaRange="31472-33966" indexRange="31472-31523" />
+					<SegmentURL mediaRange="33967-36512" indexRange="33967-34018" />
+					<SegmentURL mediaRange="36513-38992" indexRange="36513-36564" />
+					<SegmentURL mediaRange="38993-42315" indexRange="38993-39044" />
+					<SegmentURL mediaRange="42316-44644" indexRange="42316-42367" />
+					<SegmentURL mediaRange="44645-47001" indexRange="44645-44696" />
+					<SegmentURL mediaRange="47002-49362" indexRange="47002-47053" />
+					<SegmentURL mediaRange="49363-51727" indexRange="49363-49414" />
+					<SegmentURL mediaRange="51728-54098" indexRange="51728-51779" />
+					<SegmentURL mediaRange="54099-57526" indexRange="54099-54150" />
+					<SegmentURL mediaRange="57527-59133" indexRange="57527-57578" />
+				</SegmentList>
+			</Representation>
+			<Representation id="1" mimeType="video/mp4" codecs="vp09.00.21.08" bandwidth="30000" width="640" height="360" sar="1:1">
+				<BaseURL>stream-stream1.mp4</BaseURL>
+				<SegmentList timescale="1000000" duration="4000000" startNumber="1">
+					<Initialization range="0-810" />
+					<SegmentURL mediaRange="811-3371" indexRange="811-862" />
+					<SegmentURL mediaRange="3372-6558" indexRange="3372-3423" />
+					<SegmentURL mediaRange="6559-9700" indexRange="6559-6610" />
+					<SegmentURL mediaRange="9701-12894" indexRange="9701-9752" />
+					<SegmentURL mediaRange="12895-16081" indexRange="12895-12946" />
+					<SegmentURL mediaRange="16082-20407" indexRange="16082-16133" />
+					<SegmentURL mediaRange="20408-23361" indexRange="20408-20459" />
+					<SegmentURL mediaRange="23362-26378" indexRange="23362-23413" />
+					<SegmentURL mediaRange="26379-29440" indexRange="26379-26430" />
+					<SegmentURL mediaRange="29441-32506" indexRange="29441-29492" />
+					<SegmentURL mediaRange="32507-36786" indexRange="32507-32558" />
+					<SegmentURL mediaRange="36787-39907" indexRange="36787-36838" />
+					<SegmentURL mediaRange="39908-42939" indexRange="39908-39959" />
+					<SegmentURL mediaRange="42940-46064" indexRange="42940-42991" />
+					<SegmentURL mediaRange="46065-49151" indexRange="46065-46116" />
+					<SegmentURL mediaRange="49152-53030" indexRange="49152-49203" />
+					<SegmentURL mediaRange="53031-56051" indexRange="53031-53082" />
+					<SegmentURL mediaRange="56052-59024" indexRange="56052-56103" />
+					<SegmentURL mediaRange="59025-62000" indexRange="59025-59076" />
+					<SegmentURL mediaRange="62001-64926" indexRange="62001-62052" />
+					<SegmentURL mediaRange="64927-67902" indexRange="64927-64978" />
+					<SegmentURL mediaRange="67903-72102" indexRange="67903-67954" />
+					<SegmentURL mediaRange="72103-74090" indexRange="72103-72154" />
+				</SegmentList>
+			</Representation>
+			<Representation id="2" mimeType="video/mp4" codecs="vp09.00.11.08" bandwidth="15000" width="320" height="180" sar="1:1">
+				<BaseURL>stream-stream2.mp4</BaseURL>
+				<SegmentList timescale="1000000" duration="4000000" startNumber="1">
+					<Initialization range="0-810" />
+					<SegmentURL mediaRange="811-2921" indexRange="811-862" />
+					<SegmentURL mediaRange="2922-6672" indexRange="2922-2973" />
+					<SegmentURL mediaRange="6673-10291" indexRange="6673-6724" />
+					<SegmentURL mediaRange="10292-13924" indexRange="10292-10343" />
+					<SegmentURL mediaRange="13925-17508" indexRange="13925-13976" />
+					<SegmentURL mediaRange="17509-21614" indexRange="17509-17560" />
+					<SegmentURL mediaRange="21615-25337" indexRange="21615-21666" />
+					<SegmentURL mediaRange="25338-28808" indexRange="25338-25389" />
+					<SegmentURL mediaRange="28809-32244" indexRange="28809-28860" />
+					<SegmentURL mediaRange="32245-35615" indexRange="32245-32296" />
+					<SegmentURL mediaRange="35616-39420" indexRange="35616-35667" />
+					<SegmentURL mediaRange="39421-42947" indexRange="39421-39472" />
+					<SegmentURL mediaRange="42948-46769" indexRange="42948-42999" />
+					<SegmentURL mediaRange="46770-50428" indexRange="46770-46821" />
+					<SegmentURL mediaRange="50429-54024" indexRange="50429-50480" />
+					<SegmentURL mediaRange="54025-58086" indexRange="54025-54076" />
+					<SegmentURL mediaRange="58087-61734" indexRange="58087-58138" />
+					<SegmentURL mediaRange="61735-65474" indexRange="61735-61786" />
+					<SegmentURL mediaRange="65475-68939" indexRange="65475-65526" />
+					<SegmentURL mediaRange="68940-72373" indexRange="68940-68991" />
+					<SegmentURL mediaRange="72374-75932" indexRange="72374-72425" />
+					<SegmentURL mediaRange="75933-80010" indexRange="75933-75984" />
+					<SegmentURL mediaRange="80011-82240" indexRange="80011-80062" />
+				</SegmentList>
+			</Representation>
+		</AdaptationSet>
+		<AdaptationSet id="1" contentType="audio" startWithSAP="1" segmentAlignment="true" bitstreamSwitching="true">
+			<Representation id="3" mimeType="audio/mp4" codecs="opus" bandwidth="32968" audioSamplingRate="48000">
+				<AudioChannelConfiguration schemeIdUri="urn:mpeg:dash:23003:3:audio_channel_configuration:2011" value="1" />
+				<BaseURL>stream-stream3.mp4</BaseURL>
+				<SegmentList timescale="1000000" duration="4000000" startNumber="1">
+					<Initialization range="0-709" />
+					<SegmentURL mediaRange="710-15851" indexRange="710-761" />
+					<SegmentURL mediaRange="15852-32537" indexRange="15852-15903" />
+					<SegmentURL mediaRange="32538-48878" indexRange="32538-32589" />
+					<SegmentURL mediaRange="48879-65039" indexRange="48879-48930" />
+					<SegmentURL mediaRange="65040-81364" indexRange="65040-65091" />
+					<SegmentURL mediaRange="81365-97924" indexRange="81365-81416" />
+					<SegmentURL mediaRange="97925-114592" indexRange="97925-97976" />
+					<SegmentURL mediaRange="114593-131098" indexRange="114593-114644" />
+					<SegmentURL mediaRange="131099-147559" indexRange="131099-131150" />
+					<SegmentURL mediaRange="147560-164028" indexRange="147560-147611" />
+					<SegmentURL mediaRange="164029-180585" indexRange="164029-164080" />
+					<SegmentURL mediaRange="180586-197230" indexRange="180586-180637" />
+					<SegmentURL mediaRange="197231-213727" indexRange="197231-197282" />
+					<SegmentURL mediaRange="213728-230285" indexRange="213728-213779" />
+					<SegmentURL mediaRange="230286-247015" indexRange="230286-230337" />
+					<SegmentURL mediaRange="247016-263654" indexRange="247016-247067" />
+					<SegmentURL mediaRange="263655-279995" indexRange="263655-263706" />
+					<SegmentURL mediaRange="279996-296549" indexRange="279996-280047" />
+					<SegmentURL mediaRange="296550-313095" indexRange="296550-296601" />
+					<SegmentURL mediaRange="313096-329406" indexRange="313096-313147" />
+					<SegmentURL mediaRange="329407-345882" indexRange="329407-329458" />
+					<SegmentURL mediaRange="345883-362367" indexRange="345883-345934" />
+					<SegmentURL mediaRange="362368-370892" indexRange="362368-362419" />
+				</SegmentList>
+			</Representation>
+		</AdaptationSet>
+	</Period>
+</MPD>

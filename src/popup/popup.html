@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- MediaControlLayer (https://github.com/burnersen/MediaControlLayer)
+     Copyright (C) 2027 burnersen
+     SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MediaControlLayer</title>
+<link rel="stylesheet" href="../ui/house.css">
+<link rel="stylesheet" href="../ui/pages.css">
+</head>
+<body class="popup">
+<header class="topbar">
+  <div class="brand"><img src="../icons/icon-48.png" width="24" height="24" alt=""><span class="brand-name">MediaControlLayer</span></div>
+</header>
+<main>
+  <p class="warn-box" id="access" hidden><span data-text="popup_no_access"></span> <button class="primary" id="allow" data-text="popup_allow"></button></p>
+  <p class="note" id="nopage" data-text="popup_no_page" hidden></p>
+  <div id="page" hidden>
+    <label class="check"><input type="checkbox" id="on"><span><b id="host"></b><span class="hint" id="onText"></span></span></label>
+    <div id="novideo" class="note" hidden><b data-text="popup_no_video"></b><span class="hint" data-text="popup_reload"></span></div>
+    <div id="video" hidden>
+      <div class="line"><span data-text="popup_speed"></span>
+        <span class="row"><button class="ghost small" id="slower" aria-label="-">−</button><b id="speed"></b><button class="ghost small" id="faster" aria-label="+">+</button></span></div>
+      <label class="line" id="qualityLine"><span data-text="popup_quality"></span><select id="quality"></select></label>
+      <button class="accent wide" id="picture" data-text="popup_picture"></button>
+    </div>
+    <div id="pauses">
+      <label class="check"><input type="checkbox" id="pauseOnTab"><span data-text="popup_pause_tab"></span></label>
+      <label class="check"><input type="checkbox" id="pauseOnBlur"><span data-text="popup_pause_blur"></span></label>
+    </div>
+  </div>
+  <button class="ghost wide" id="settings" data-text="popup_settings"></button>
+</main>
+<script src="../shared/settings.js"></script>
+<script src="../shared/logic.js"></script>
+<script src="../shared/keys.js"></script>
+<script src="../shared/i18n.js"></script>
+<script src="../ui/page.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
