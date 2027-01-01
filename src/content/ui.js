@@ -232,7 +232,7 @@
       };
       const sliders = (names) => names.map((name) => slider(name, logic.PICTURE[name], now[name], t(`picture_${name}`), (value) => change({ [name]: value })));
       return [
-        ...sliders(["brightness", "contrast", "saturation", "gamma", "warmth", "hue", "sharpness", "grayscale", "sepia", "invert"]),
+        ...sliders(["brightness", "contrast", "saturation", "gamma", "warmth", "hue", "grayscale", "sepia", "invert"]),
         heading(t("picture_bars")),
         row(...logic.FITS.map((fit) => button(t(`fit_${fit}`), redraw({ fit }), now.fit === fit))),
         ...sliders(["zoom", "shiftX", "shiftY"]),

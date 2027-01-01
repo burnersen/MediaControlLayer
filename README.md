@@ -54,7 +54,7 @@ Then reload the page with the video and press an arrow key.
 
 - **Every key and every number can be changed**, also the length of the jumps.
 - **Quality as you want it:** choose it on the video, or set a wish like "1080p everywhere". If a video does not have it, the next lower one is taken.
-- **Adjust the picture:** brightness, contrast, saturation, gamma, warmth, hue, sharpness, zoom, turn, mirror, crop black bars away.
+- **Adjust the picture:** brightness, contrast, saturation, gamma, warmth, hue, zoom, turn, mirror, crop black bars away.
 - **Remembers for each site:** speed, quality and picture. Long videos carry on where you stopped.
 - **Pauses by itself**, if you want, when you change the tab or the window.
 - **Stays out of the way:** typing, sliders and scrolling keep working, and it can be switched off for single sites.

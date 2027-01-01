@@ -45,11 +45,11 @@ Manche Player lassen sich die Qualität von außen nicht ändern. Dann kürzt di
 
 **B** öffnet die Regler. Ein Doppelklick auf einen Regler stellt ihn zurück.
 
-- **Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Schärfe, Grau, Sepia, Umkehren**
+- **Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Grau, Sepia, Umkehren**
 - **Schwarze Balken:** wegschneiden oder das Bild darüber strecken. Balken, die im Film selbst stecken, gehen mit **Zoom** weg.
 - **Zoomen und verschieben**, um 90° **drehen**, **spiegeln**, **auf den Kopf** stellen
 
-Das Bild wird für die Seite gemerkt. Gamma, Wärme und Schärfe brauchen mehr Leistung als die anderen Regler. Wenn ein 4K-Video ruckelt, stell zuerst diese drei zurück.
+Das Bild wird für die Seite gemerkt. Gamma und Wärme brauchen mehr Leistung als die anderen Regler. Wenn ein 4K-Video ruckelt, stell zuerst diese beiden zurück.
 
 ## Tempo
 

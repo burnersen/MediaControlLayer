@@ -45,11 +45,11 @@ Some players offer no way to change the quality from outside. Then the extension
 
 **B** opens the sliders. A double click on a slider sets it back.
 
-- **Brightness, contrast, saturation, gamma, warmth, hue, sharpness, grey, sepia, invert**
+- **Brightness, contrast, saturation, gamma, warmth, hue, grey, sepia, invert**
 - **Black bars:** crop them away or stretch the picture over them. Bars that are part of the film itself go away with **Zoom**.
 - **Zoom and move**, **turn** by 90°, **mirror**, **upside down**
 
-The picture is remembered for the site. Gamma, warmth and sharpness need more power from the computer than the others. If a 4K video starts to stutter, set these three back first.
+The picture is remembered for the site. Gamma and warmth need more power from the computer than the others. If a 4K video starts to stutter, set these two back first.
 
 ## Speed
 

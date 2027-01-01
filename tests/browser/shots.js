@@ -65,7 +65,7 @@ main{padding:24px;display:grid;grid-template-columns:960px 1fr;gap:24px}.p{posit
       await page.keyboard.press("b");
       await page.evaluate(() => {
         const panel = document.querySelector("mcl-layer").shadowRoot.querySelector("[role=dialog]");
-        for (const [name, value] of Object.entries({ brightness: 118, contrast: 112, saturation: 135, warmth: 20, sharpness: 25 })) {
+        for (const [name, value] of Object.entries({ brightness: 118, contrast: 112, saturation: 135, warmth: 20 })) {
           const input = panel.querySelector(`[data-name=${name}]`);
           input.value = value;
           input.dispatchEvent(new Event("input"));

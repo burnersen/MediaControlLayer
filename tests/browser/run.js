@@ -225,7 +225,7 @@ const CASES = {
     await open("letterbox");
     await b.press("b");
     await until(() => panel("return p.querySelector('input[data-name=brightness]')!==null"), "the panel is open");
-    await panel("for(const [n,x] of [['brightness',150],['gamma',140],['warmth',50],['sharpness',40],['zoom',200]]){const i=p.querySelector(`input[data-name=${n}]`);i.value=x;i.dispatchEvent(new Event('input'))}");
+    await panel("for(const [n,x] of [['brightness',150],['gamma',140],['warmth',50],['zoom',200]]){const i=p.querySelector(`input[data-name=${n}]`);i.value=x;i.dispatchEvent(new Event('input'))}");
     const style = await b.eval("v.style.cssText");
     assert.match(style, /brightness\(150%\) url\("#mcl-/);
     assert.match(style, /scale: 2/);

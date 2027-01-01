@@ -72,7 +72,7 @@ test("picture: only what changed is kept, nonsense is not", () => {
   const normal = logic.cleanPicture(null);
   assert.equal(logic.pictureChanges(normal), null);
   assert.equal(logic.pictureFilter(normal), "");
-  const p = logic.cleanPicture({ brightness: 999, contrast: "x", rotate: 45, mirror: 1, zoom: 150 });
+  const p = logic.cleanPicture({ brightness: 999, contrast: "x", sharpness: 40, rotate: 45, mirror: 1, zoom: 150 });
   assert.deepEqual(plain(logic.pictureChanges(p)), { brightness: 300, zoom: 150 });
 });
 

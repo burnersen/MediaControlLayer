@@ -117,7 +117,6 @@
     gamma: { min: 30, max: 300, value: 100, unit: "%" },
     warmth: { min: -100, max: 100, value: 0, unit: "" },
     hue: { min: -180, max: 180, value: 0, unit: "°" },
-    sharpness: { min: 0, max: 100, value: 0, unit: "%" },
     grayscale: { min: 0, max: 100, value: 0, unit: "%" },
     sepia: { min: 0, max: 100, value: 0, unit: "%" },
     invert: { min: 0, max: 100, value: 0, unit: "%" },
@@ -147,7 +146,7 @@
     return changed.length ? Object.fromEntries(changed) : null;
   }
 
-  // The part plain CSS can do. Gamma, warmth and sharpness need an SVG filter.
+  // The part plain CSS can do. Gamma and warmth need an SVG filter.
   function pictureFilter(p) {
     const parts = [];
     if (p.brightness !== 100) parts.push(`brightness(${p.brightness}%)`);
@@ -159,7 +158,7 @@
     if (p.invert !== 0) parts.push(`invert(${p.invert}%)`);
     return parts.join(" ");
   }
-  const needsSvg = (p) => p.gamma !== 100 || p.warmth !== 0 || p.sharpness !== 0;
+  const needsSvg = (p) => p.gamma !== 100 || p.warmth !== 0;
   const needsGeometry = (p) => p.zoom !== 100 || p.shiftX !== 0 || p.shiftY !== 0 || p.rotate !== 0 || p.mirror || p.flip || p.fit !== "normal";
 
   // Where the picture has to go. box: the player's area with the offset of its

@@ -54,7 +54,7 @@ Dann die Seite mit dem Video neu laden und eine Pfeiltaste drücken.
 
 - **Jede Taste und jede Zahl lässt sich ändern**, auch die Länge der Sprünge.
 - **Qualität, wie du sie willst:** direkt auf dem Video wählen oder einen Wunsch festlegen, etwa "überall 1080p". Hat ein Video sie nicht, wird die nächstniedrigere genommen.
-- **Bild anpassen:** Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Schärfe, Zoom, Drehen, Spiegeln, schwarze Balken wegschneiden.
+- **Bild anpassen:** Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Zoom, Drehen, Spiegeln, schwarze Balken wegschneiden.
 - **Merkt sich pro Seite:** Tempo, Qualität und Bild. Lange Videos gehen da weiter, wo du aufgehört hast.
 - **Macht von selbst Pause**, wenn du magst, sobald du den Tab oder das Fenster wechselst.
 - **Kommt dir nicht in die Quere:** Tippen, Regler und Scrollen gehen weiter wie gewohnt, und für einzelne Seiten lässt es sich abschalten.

@@ -37,10 +37,6 @@
       const w = p.warmth / 400; // at most a quarter more red and less blue
       add(filter, "feColorMatrix", { type: "matrix", values: `${1 + w} 0 0 0 0  0 1 0 0 0  0 0 ${1 - w} 0 0  0 0 0 1 0` });
     }
-    if (p.sharpness !== 0) {
-      const k = p.sharpness / 100;
-      add(filter, "feConvolveMatrix", { order: "3", kernelMatrix: `0 ${-k} 0 ${-k} ${1 + 4 * k} ${-k} 0 ${-k} 0`, edgeMode: "duplicate", preserveAlpha: "true" });
-    }
     (root instanceof ShadowRoot ? root : document.body || document.documentElement).append(svg);
     return { svg, css: `url("#${id}")` };
   }
