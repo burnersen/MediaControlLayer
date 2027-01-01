@@ -1,0 +1,142 @@
+// MediaControlLayer (https://github.com/burnersen/MediaControlLayer)
+// Copyright (C) 2027 burnersen
+// SPDX-License-Identifier: GPL-3.0-only
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { logic, keys, settings } = require("./load.js")("shared/settings.js", "shared/logic.js", "shared/keys.js");
+const plain = (value) => JSON.parse(JSON.stringify(value)); // out of the other room
+
+test("a jump stays inside the video", () => {
+  assert.equal(logic.jumpTarget(20, 3, 0, 90), 23);
+  assert.equal(logic.jumpTarget(1, -3, 0, 90), 0);
+  assert.equal(logic.jumpTarget(80, 60, 0, 90), 89.9);
+  assert.equal(logic.jumpTarget(105, -60, 100, 130), 100, "a live stream has a start of its own");
+  assert.equal(logic.jumpTarget(5, 3, 0, 0), 8, "length not known yet");
+});
+
+test("times and numbers are written for people", () => {
+  assert.equal(logic.formatTime(83.9), "1:23");
+  assert.equal(logic.formatTime(3723), "1:02:03");
+  assert.equal(logic.formatTime(Infinity), "");
+  assert.equal(logic.formatNumber(1.25, "de", 2), "1,25");
+  assert.equal(logic.formatNumber(3, "de", 1), "3");
+});
+
+test("small steps do not add up to odd speeds", () => {
+  let speed = 1;
+  for (let i = 0; i < 7; i++) speed = logic.roundSpeed(speed + 0.05);
+  assert.equal(speed, 1.35);
+  assert.equal(logic.roundSpeed(-1), 0.1);
+  assert.equal(logic.roundSpeed(99), 16);
+});
+
+test("the wanted quality, else the next lower one", () => {
+  const levels = [2160, 1080, 720, 360].map((height) => ({ width: (height * 16) / 9, height }));
+  assert.equal(logic.pickLevel(levels, 1080).height, 1080);
+  assert.equal(logic.pickLevel(levels, 1440).height, 1080);
+  assert.equal(logic.pickLevel(levels, 144).height, 360, "nothing lower: the lowest");
+  assert.equal(logic.pickLevel(levels, "auto"), null);
+  assert.equal(logic.pickLevel([{ height: 0, width: 0 }], 720), null);
+  assert.equal(logic.pickLevel([{ width: 1920, height: 800, bitrate: 1 }, { width: 1280, height: 534, bitrate: 1 }], 1080).height, 800, "a wide film");
+  assert.equal(logic.pickLevel([{ width: 1280, height: 720, bitrate: 1 }, { width: 1280, height: 720, bitrate: 9 }], 720).bitrate, 9);
+});
+
+test("the name of a quality", () => {
+  assert.equal(logic.nominalHeight(1920, 800), 1080);
+  assert.equal(logic.nominalHeight(3840, 1600), 2160);
+  assert.equal(logic.nominalHeight(1080, 1920), 1080, "upright");
+  assert.equal(logic.nominalHeight(1440, 1080), 1080, "4:3");
+  assert.equal(logic.nominalHeight(0, 720), 720);
+});
+
+test("one site, one name", () => {
+  assert.equal(logic.siteName("https://www.example.org/a?b"), "example.org");
+  assert.equal(logic.siteName("https://m.example.org/"), "example.org");
+  assert.equal(logic.siteName("about:blank"), "");
+  assert.equal(logic.siteName("file:///film.mp4"), "file");
+});
+
+test("the place in a video is found again, without an address in the storage", () => {
+  const key = logic.positionKey("https://example.org/watch?v=abc&t=10&utm_source=x#top", 600.4);
+  assert.equal(key, logic.positionKey("https://example.org/watch?utm_medium=y&v=abc", 600));
+  assert.notEqual(key, logic.positionKey("https://example.org/watch?v=abd", 600));
+  assert.notEqual(key, logic.positionKey("https://example.org/watch?v=abc", 30), "an advert in the same player");
+  assert.match(key, /^[0-9a-z]+$/);
+  assert.ok(logic.hasStartTime("https://example.org/watch?v=a&t=90s"));
+  assert.ok(!logic.hasStartTime("https://example.org/watch?v=t"));
+});
+
+test("picture: only what changed is kept, nonsense is not", () => {
+  const normal = logic.cleanPicture(null);
+  assert.equal(logic.pictureChanges(normal), null);
+  assert.equal(logic.pictureFilter(normal), "");
+  const p = logic.cleanPicture({ brightness: 999, contrast: "x", rotate: 45, mirror: 1, zoom: 150 });
+  assert.deepEqual(plain(logic.pictureChanges(p)), { brightness: 300, zoom: 150 });
+});
+
+test("picture: black bars go away, and nothing leaves the player", () => {
+  // A 16:9 film in a 21:9 player, the element fills the player.
+  const element = { width: 2100, height: 900 };
+  const content = { width: 1600, height: 900 };
+  const box = { width: 2100, height: 900, offsetX: 0, offsetY: 0 };
+  const of = (part) => plain(logic.geometry(logic.cleanPicture(part), element, content, box));
+  const crop = of({ fit: "crop" });
+  assert.deepEqual(crop.scale, [1.3125, 1.3125]);
+  assert.deepEqual(crop.clip, { top: 107.14, right: 250, bottom: 107.14, left: 250 });
+  assert.deepEqual(of({ fit: "stretch" }).scale, [1.3125, 1]);
+  const turned = of({ rotate: 90 });
+  assert.equal(turned.scale[0], 900 / 1600, "fits after turning");
+  assert.deepEqual(of({ mirror: true }).scale, [-1, 1]);
+  assert.deepEqual(of({ zoom: 50 }).clip, { top: 0, right: 0, bottom: 0, left: 0 });
+});
+
+const video = (part) => ({ fullscreen: false, touched: 0, left: false, muted: false, loop: false, controls: false, playing: false, visible: 1, share: 0.3, ...part });
+test("which keys a video gets", () => {
+  assert.ok(logic.isUsed(video({})), "a large video in view");
+  assert.ok(!logic.takesScrollKeys(video({})), "but the page still scrolls");
+  assert.ok(logic.takesScrollKeys(video({ playing: true })));
+  assert.ok(!logic.takesScrollKeys(video({ playing: true, muted: true })), "silent clips in a feed");
+  assert.ok(logic.takesScrollKeys(video({ touched: 1 })));
+  assert.ok(!logic.takesScrollKeys(video({ touched: 1, left: true })), "a click elsewhere");
+  assert.ok(logic.takesScrollKeys(video({ fullscreen: true, left: true })));
+  assert.ok(logic.isUsed(video({ playing: true, visible: 0, share: 0 })), "sound from a video out of view");
+  assert.ok(!logic.isUsed(video({ share: 0.05, muted: true, playing: true })));
+  assert.ok(logic.isDecoration(video({ muted: true, loop: true })));
+});
+
+const press = (key, code, mods = {}) => keys.fromEvent({ key, code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, getModifierState: () => false, ...mods });
+test("names of keys", () => {
+  assert.equal(press("ArrowLeft", "ArrowLeft", { ctrlKey: true }), "Ctrl+ArrowLeft");
+  assert.equal(press("m", "KeyM"), "M");
+  assert.equal(press("M", "KeyM", { shiftKey: true }), "Shift+M");
+  assert.equal(press("z", "KeyY"), "Z", "German keyboard");
+  assert.equal(press("\u044c", "KeyM"), "M", "Cyrillic keyboard");
+  assert.equal(press("&", "Digit1"), "1", "French keyboard");
+  assert.equal(press("4", "Numpad4"), "4");
+  assert.equal(press("ArrowLeft", "Numpad4"), "ArrowLeft", "number lock off");
+  assert.equal(press(" ", "Space"), "Space");
+  assert.equal(press("Shift", "ShiftLeft", { shiftKey: true }), "");
+  assert.equal(press("@", "KeyQ", { ctrlKey: true, altKey: true, getModifierState: () => true }), "@", "AltGr");
+  assert.equal(press("+", "BracketRight"), "Plus");
+  assert.equal(keys.label("Ctrl+Plus", "de"), "Strg + +");
+});
+
+test("settings: broken values fall back, known ones stay", () => {
+  const clean = settings.clean({ jumpSmall: "5", jumpLarge: -4, osd: "yes", wheel: "always", quality: 720, keys: { mute: "K", nonsense: "A" }, other: 1 });
+  assert.equal(clean.jumpSmall, 5);
+  assert.equal(clean.jumpLarge, 0.1);
+  assert.equal(clean.osd, true);
+  assert.equal(clean.wheel, "always");
+  assert.equal(clean.quality, 720);
+  assert.equal(clean.keys.mute, "K");
+  assert.equal(clean.keys.loop, "L");
+  assert.ok(!("nonsense" in clean.keys) && !("other" in clean));
+  assert.deepEqual(plain(settings.cleanSite({ off: false, speed: 99, quality: "x", pauseOnTab: false })), { pauseOnTab: false });
+});
+
+test("no key is given twice from the start", () => {
+  const used = Object.values(settings.KEYS).filter(Boolean);
+  assert.equal(new Set(used).size, used.length);
+});

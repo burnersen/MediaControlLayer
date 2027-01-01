@@ -1,0 +1,152 @@
+# MediaControlLayer (https://github.com/burnersen/MediaControlLayer)
+# Copyright (C) 2027 burnersen
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Builds and publishes a release: Actions > Release > Run workflow, enter the
+# version (on main), or push a tag like v1.2.3.
+#
+# The version is only in the tag. The text of the release is
+# .github/release-notes/<version>.md. The Firefox file is signed by Mozilla,
+# with the secrets AMO_JWT_ISSUER and AMO_JWT_SECRET (see sign.js). The file
+# names stay the same, so .../releases/latest/download/<file> is always the
+# newest. Running it again after a failure goes on where it stopped.
+#
+# Dry run: everything except signing and publishing. It also says whether the
+# two secrets are there. Pull requests that change the release get one.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v", e.g. 1.2.0'
+        required: true
+      dry_run:
+        description: 'Dry run: build and check only, publish nothing'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'build.js'
+      - 'sign.js'
+
+permissions:
+  contents: read
+
+env:
+  DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('release-dry-{0}', github.ref) || 'release' }}
+
+jobs:
+  checks:
+    # A pull request runs the checks anyway.
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          v="$INPUT_VERSION"
+          if [ -z "$v" ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then v="0.0.1"; fi
+          [ -n "$v" ] || v="${GITHUB_REF_NAME#v}"
+          # Browsers only know numbers, so there is no 1.2.3-rc1 here.
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::not a version: $v (expected 1.2.3)"; exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$DRY_RUN" != true ] && [ "$GITHUB_REF_NAME" != main ]; then
+            echo "::error::a release is made from main only, not from $GITHUB_REF_NAME"; exit 1
+          fi
+          if [ "$DRY_RUN" != true ] && [ ! -f ".github/release-notes/$v.md" ]; then
+            echo "::error::.github/release-notes/$v.md is missing. Write what changed for users first."; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - run: npm ci --ignore-scripts
+      - run: node build.js "$VERSION"
+      - run: npm run lint
+
+      - name: are the secrets there?
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          for name in AMO_JWT_ISSUER AMO_JWT_SECRET; do
+            if [ -n "${!name}" ]; then echo "$name is set"; else echo "::warning::$name is missing, Firefox would not get a signature"; fi
+          done
+
+      - name: signature of Mozilla
+        if: env.DRY_RUN != 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node sign.js "$VERSION"
+
+      - name: files
+        run: |
+          set -euo pipefail
+          mkdir -p files
+          if [ "$DRY_RUN" = true ]; then
+            (cd dist/firefox && zip -qr ../../files/MediaControlLayer-firefox-unsigned.zip .)
+          else
+            cp signed/MediaControlLayer-firefox.xpi files/
+          fi
+          # A folder inside, so unpacking gives one thing to choose in Chrome.
+          mkdir -p chrome-zip && cp -r dist/chrome chrome-zip/MediaControlLayer
+          (cd chrome-zip && zip -qr ../files/MediaControlLayer-chrome.zip MediaControlLayer)
+          (cd files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MediaControlLayer
+          path: files/
+          retention-days: 14
+
+  publish:
+    needs: [checks, build]
+    if: github.event_name != 'pull_request' && inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: MediaControlLayer
+          path: files
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          # A leftover draft is replaced, a published release never touched.
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != true ]; then
+              echo "::error::release $tag is published already: raise the version first"; exit 1
+            fi
+            gh release delete "$tag" --yes
+          fi
+          gh release create "$tag" files/* --target "$GITHUB_SHA" \
+            --title "MediaControlLayer $VERSION" --notes-file ".github/release-notes/$VERSION.md"

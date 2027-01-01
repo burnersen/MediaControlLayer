@@ -1,0 +1,68 @@
+# MediaControlLayer (https://github.com/burnersen/MediaControlLayer)
+# Copyright (C) 2027 burnersen
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Checks every pull request and main: the logic without a browser, then the
+# built extension in a real Chromium and a real Firefox. The release calls
+# the same checks.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/*_check.js
+      - run: node build.js
+      - name: Mozilla's own check of the Firefox build
+        run: npm run lint
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Chromium
+        if: matrix.browser == 'chrome'
+        run: npx playwright install --with-deps --no-shell chromium
+      # Firefox plays Opus in MP4 and H.264 only with the system's libavcodec,
+      # which the runner does not have.
+      - name: ffmpeg
+        if: matrix.browser == 'firefox'
+        uses: ./.github/actions/packages
+        with:
+          packages: ffmpeg
+      - run: node build.js
+      - name: tests in the browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          # Firefox and its driver are part of the runner.
+          export GECKODRIVER="${GECKOWEBDRIVER:+$GECKOWEBDRIVER/geckodriver}"
+          [ -n "$GECKODRIVER" ] || unset GECKODRIVER
+          node tests/browser/run.js "$BROWSER"

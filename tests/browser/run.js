@@ -1,0 +1,464 @@
+// MediaControlLayer (https://github.com/burnersen/MediaControlLayer)
+// Copyright (C) 2027 burnersen
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// The tests in a real browser:
+//
+//   node tests/browser/run.js chrome|firefox [part of a name]
+//
+// Needs "node build.js" before. FIREFOX_BIN and GECKODRIVER name the programs
+// when they are not in the path. Several browsers share the work.
+"use strict";
+
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const drivers = require("./drivers.js");
+const { serve } = require("./site.js");
+const { wait } = drivers;
+
+const near = (is, want, by, what) => assert.ok(Math.abs(is - want) <= by, `${what || "value"}: ${is}, expected about ${want}`);
+async function until(check, what, time = 6000) {
+  const end = Date.now() + time;
+  let last;
+  while (Date.now() < end) {
+    last = await check();
+    if (last) return last;
+    await wait(60);
+  }
+  throw new Error(`did not happen: ${what}`);
+}
+
+// b: browser, open(page): goes there and waits for the video, at 20 seconds and paused
+const CASES = {
+  async "arrow keys jump 3, 10 and 60 seconds"({ b, open, time, osd }) {
+    await open("plain");
+    await b.press("ArrowRight");
+    near(await time(), 23, 0.1);
+    assert.match(await osd(), /\+3 s.*0:23 \/ 1:30/s);
+    await b.press("Shift+ArrowRight");
+    near(await time(), 33, 0.1);
+    await b.press("Ctrl+ArrowLeft");
+    near(await time(), 0, 0.1);
+    await b.press("Ctrl+ArrowRight");
+    near(await time(), 60, 0.1);
+    await b.press("Ctrl+ArrowRight");
+    near(await time(), 89.9, 0.2, "stops before the end");
+    await b.press("ArrowLeft");
+    near(await time(), 86.9, 0.2);
+    assert.doesNotMatch(await b.eval("seen.join()"), /Arrow/, "the page must not see these keys");
+  },
+
+  async "the page's own arrow keys do not count any more"({ b, open, time }) {
+    await open("greedy");
+    await b.press("ArrowRight");
+    near(await time(), 23, 0.1);
+  },
+
+  async "the last jump can be taken back, also a click on the page's own bar"({ b, open, time }) {
+    await open("plain");
+    for (let i = 0; i < 3; i++) await b.press("ArrowRight");
+    near(await time(), 29, 0.1);
+    await b.press("u");
+    near(await time(), 20, 0.1, "three presses in a row are one jump");
+    await wait(400);
+    await b.eval("v.currentTime=70");
+    await wait(300);
+    await b.press("u");
+    near(await time(), 20, 0.3, "back from a jump of the page");
+  },
+
+  async "volume, mute, pause and numbers"({ b, open, time, osd }) {
+    await open("plain");
+    await b.eval("v.volume=0.5");
+    await b.click(400, 250);
+    await b.eval("v.pause()");
+    await b.press("ArrowUp");
+    near(await b.eval("v.volume"), 0.55, 0.001);
+    await b.press("ArrowDown");
+    await b.press("ArrowDown");
+    near(await b.eval("v.volume"), 0.45, 0.001);
+    await b.press("m");
+    assert.equal(await b.eval("v.muted"), true);
+    assert.match(await osd(), /Muted/);
+    await b.press("ArrowUp");
+    assert.equal(await b.eval("v.muted"), false);
+    await b.press("Space");
+    assert.equal(await b.eval("v.paused"), false);
+    await b.press("Space");
+    assert.equal(await b.eval("v.paused"), true);
+    await b.press("5");
+    near(await time(), 45, 0.1);
+    assert.equal(await b.eval("scrollY"), 0);
+  },
+
+  async "the page keeps its keys: typing, sliders, scrolling, other keys"({ b, open, time }) {
+    await open("plain");
+    await b.eval("document.getElementById('text').focus()");
+    await b.press("m");
+    await b.press("5");
+    await b.press("ArrowLeft");
+    assert.equal(await b.eval("document.getElementById('text').value+v.muted"), "m5false");
+    await b.eval("document.getElementById('range').focus()");
+    await b.press("ArrowRight");
+    assert.equal(await b.eval("document.getElementById('range').value"), "51");
+    await b.eval("document.activeElement.blur()");
+    near(await time(), 20, 0.1);
+    // Nobody has used the video yet: down scrolls.
+    await b.press("ArrowDown");
+    await until(() => b.eval("scrollY>0"), "the page scrolls");
+    await b.press("z");
+    assert.match(await b.eval("seen.join()"), /keydown:z,keyup:z/);
+  },
+
+  async "a click beside the video gives up and down back to the page"({ b, open }) {
+    await open("plain");
+    await b.click(400, 250);
+    await b.press("ArrowDown");
+    near(await b.eval("v.volume"), 0.95, 0.001);
+    await b.click(1000, 700);
+    await b.press("ArrowDown");
+    await until(() => b.eval("scrollY>0"), "the page scrolls");
+    near(await b.eval("v.volume"), 0.95, 0.001);
+  },
+
+  async "a silent loop as decoration is left alone"({ b, open, time }) {
+    await open("decoration", false);
+    await b.eval("v.pause();v.currentTime=20");
+    await b.press("ArrowRight");
+    await b.press("m");
+    near(await time(), 20, 0.1);
+    assert.equal(await b.eval("v.muted"), true);
+  },
+
+  async "speed: steps, anchors, normal, held"({ b, open, osd }) {
+    await open("plain");
+    const rate = () => b.eval("v.playbackRate");
+    await b.press("d");
+    near(await rate(), 1.05, 1e-6);
+    assert.match(await osd(), /1\.05×/);
+    await b.press("s");
+    await b.press("s");
+    near(await rate(), 0.95, 1e-6);
+    await b.press("g");
+    near(await rate(), 1.25, 1e-6);
+    await b.press("h");
+    near(await rate(), 1.75, 1e-6);
+    await b.press("h");
+    near(await rate(), 1, 1e-6, "the same key again");
+    await b.press("g");
+    await b.down("x");
+    near(await rate(), 2, 1e-6, "while held");
+    await b.up("x");
+    near(await rate(), 1.25, 1e-6, "after letting go");
+    await b.press("r");
+    near(await rate(), 1, 1e-6);
+  },
+
+  async "speed is remembered for the site and survives a page that resets it"({ b, open, stored }) {
+    await open("plain");
+    await b.press("h");
+    await until(async () => (await stored()).sites?.localhost?.speed === 1.75, "speed is stored");
+    await open("rate");
+    await b.eval("v.play()");
+    await wait(700);
+    near(await b.eval("v.playbackRate"), 1.75, 1e-6);
+    await b.press("r");
+    await until(async () => !(await stored()).sites?.localhost, "normal speed is not stored");
+  },
+
+  async "a loop from A to B"({ b, open, time }) {
+    await open("plain");
+    await b.press("l");
+    await b.eval("v.currentTime=21");
+    await wait(250);
+    await b.press("l");
+    near(await time(), 20, 0.3);
+    await b.eval("v.play()");
+    await wait(2300);
+    const now = await time();
+    assert.ok(now >= 19.9 && now < 21.3, `in the loop: ${now}`);
+    await b.press("l");
+    await wait(1300);
+    assert.ok((await time()) > 21.05, "goes on after the loop");
+  },
+
+  async "carries on where it stopped, but not from a link with a time"({ b, open, time, set, stored, base }) {
+    await set({ resumeMinutes: 1 });
+    await open("plain", false);
+    await b.eval("v.play()");
+    await wait(300);
+    await b.eval("v.currentTime=40");
+    await wait(300);
+    await b.eval("v.pause()");
+    await until(async () => Object.keys((await stored()).positions || {}).length === 1, "place is stored");
+    assert.ok(!JSON.stringify((await stored()).positions).includes("localhost"), "no address in the storage");
+    await open("plain", false);
+    await b.eval("v.play()");
+    await until(async () => (await time()) > 39, "carries on at 40");
+    await b.press("u");
+    assert.ok((await time()) < 2, "and back to the start");
+    await b.goto(`${base}/plain?t=3`);
+    await wait(500);
+    await b.eval("v.play()");
+    await wait(600);
+    assert.ok((await time()) < 5, "a link with a time wins");
+  },
+
+  async "pauses when the tab changes and plays again"({ b, open, set }) {
+    await set({ pauseOnTab: true });
+    await open("plain");
+    await b.eval("v.play()");
+    await wait(300);
+    const back = await b.newTab();
+    await wait(600);
+    if (b.name === "chrome") {
+      // Headless Chromium shows every tab at once, so the page is told so.
+      await back();
+      await b.eval("1");
+      return;
+    }
+    await back();
+    await until(() => b.eval("!v.paused"), "plays again");
+  },
+
+  async "picture: filter, zoom with clip, turning, reset"({ b, open, panel, osd }) {
+    await open("letterbox");
+    await b.press("b");
+    await until(() => panel("return p.querySelector('input[data-name=brightness]')!==null"), "the panel is open");
+    await panel("for(const [n,x] of [['brightness',150],['gamma',140],['warmth',50],['sharpness',40],['zoom',200]]){const i=p.querySelector(`input[data-name=${n}]`);i.value=x;i.dispatchEvent(new Event('input'))}");
+    const style = await b.eval("v.style.cssText");
+    assert.match(style, /brightness\(150%\) url\("#mcl-/);
+    assert.match(style, /scale: 2/);
+    assert.equal(await b.eval("document.querySelectorAll('svg filter').length"), 1);
+    // 600 x 600 box, video 600 x 337.5: zoomed by 2 it fills the box and is cut there.
+    assert.match(style, /clip-path: inset\(18\.75px 150px\)|clip-path: inset\(18\.75px 150px 18\.75px 150px\)/);
+    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Crop away').click();const i=p.querySelector('input[data-name=zoom]');i.value=100;i.dispatchEvent(new Event('input'))");
+    near(parseFloat(/scale: ([\d.]+)/.exec(await b.eval("v.style.cssText"))[1]), 600 / 337.5, 0.01, "no bars");
+    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Keep').click();[...p.querySelectorAll('button')].find(x=>x.textContent==='90° right').click()");
+    const r = await b.eval("(()=>{const r=v.getBoundingClientRect();return {w:r.width,h:r.height}})()");
+    near(r.h, 600, 1, "turned height");
+    near(r.w, 337.5, 1, "turned width");
+    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Everything back to normal').click()");
+    assert.doesNotMatch(await b.eval("v.style.cssText"), /filter|scale|rotate|clip/);
+    assert.equal(await b.eval("document.querySelectorAll('svg filter').length"), 0);
+    await b.press("Escape");
+    assert.equal(await panel("return p===null"), true);
+    await osd();
+  },
+
+  async "picture is remembered for the site"({ b, open, panel, stored }) {
+    await open("plain");
+    await b.press("b");
+    await panel("const i=p.querySelector('input[data-name=contrast]');i.value=130;i.dispatchEvent(new Event('input'))");
+    await until(async () => (await stored()).sites?.localhost?.picture?.contrast === 130, "picture is stored");
+    await open("letterbox");
+    await until(() => b.eval("v.style.filter==='contrast(130%)'"), "and used on the next page");
+  },
+
+  async "fullscreen takes the player's own button, and messages show there"({ b, open, osd }) {
+    await open("letterbox");
+    await b.press("f");
+    await until(() => b.eval("document.fullscreenElement?.id==='box'"), "fullscreen of the box");
+    await b.press("ArrowRight");
+    assert.match(await osd(), /\+3 s/);
+    assert.equal(await b.eval("document.querySelector('mcl-layer').matches(':popover-open')"), true);
+    await b.eval("v.volume=0.5");
+    await b.wheel(300, 300, -120);
+    await until(() => b.eval("v.volume>0.5"), "the wheel changes the volume");
+    await b.press("f");
+    await until(() => b.eval("!document.fullscreenElement"), "back from fullscreen");
+    await b.eval("v.volume=0.5");
+    await b.wheel(300, 300, -120);
+    await wait(200);
+    near(await b.eval("v.volume"), 0.5, 0.001, "no wheel outside of fullscreen");
+  },
+
+  async "hidden parts of a page (closed shadow root)"({ b, open, time }) {
+    await open("shadow");
+    await b.press("ArrowRight");
+    near(await time(), 23, 0.1);
+    await b.press("h");
+    near(await b.eval("v.playbackRate"), 1.75, 1e-6);
+  },
+
+  async "a player embedded from another site gets keys pressed outside"({ b, base }) {
+    await b.goto(`${base}/frame`);
+    await until(() => b.frameEval("typeof v!=='undefined'&&v.readyState>1"), "video in the frame");
+    await b.frameEval("v.currentTime=20;v.play().catch(()=>{})");
+    await wait(600);
+    await b.frameEval("v.pause()");
+    await wait(300);
+    await b.frameEval("v.currentTime=20");
+    await b.press("ArrowRight");
+    await until(async () => Math.abs((await b.frameEval("v.currentTime")) - 23) < 0.2, "jump in the frame");
+    await b.press("m");
+    await until(() => b.frameEval("v.muted"), "mute in the frame");
+    await b.press("f");
+    await until(() => b.eval("document.fullscreenElement?.id==='f'"), "the frame fills the screen");
+    await b.press("f");
+  },
+
+  async "a page with strict rules (CSP, trusted types)"({ b, open, panel, osd }) {
+    const video = "document.querySelector('video')";
+    await open("strict", false, video);
+    await b.eval(`${video}.currentTime=20`);
+    await wait(300);
+    await b.press("ArrowRight");
+    near(await b.eval(`${video}.currentTime`), 23, 0.1);
+    assert.match(await osd(), /\+3 s/);
+    await b.press("b");
+    assert.equal(await panel("return getComputedStyle(p).width"), "320px");
+  },
+
+  async "switched off for the site, everything is the page's"({ b, open, time, set }) {
+    await set({}, { localhost: { off: true } });
+    await open("plain");
+    await b.press("m");
+    assert.equal(await b.eval("v.muted"), false);
+    assert.match(await b.eval("seen.join()"), /keydown:m/);
+    near(await time(), 20, 0.1);
+  },
+
+  async "own keys from the settings"({ b, open, time, set }) {
+    await set({ jumpSmall: 1.5, keys: { forwardSmall: "J", mute: "" } });
+    await open("plain");
+    await b.press("j");
+    near(await time(), 21.5, 0.1);
+    await b.press("m");
+    assert.equal(await b.eval("v.muted"), false);
+  },
+
+  "quality: hls.js": quality("hls"),
+  "quality: dash.js": quality("dash"),
+  "quality: Shaka Player": quality("shaka"),
+  "quality: video.js": quality("videojs"),
+  "quality: several plain files": quality("sources", ["Automatic", "720p", "360p"]),
+
+  "quality: Plyr": quality("plyr", ["Automatic", "720p", "360p"]),
+  "quality: JW Player (stand-in)": quality("jwplayer", ["Automatic", "720p", "360p"]),
+
+  async "quality: a player nobody can talk to gets a trimmed list"({ b, open, panel, set, stored }) {
+    await open("hlsHidden");
+    await b.press("q");
+    const names = await panel("return [...p.querySelectorAll('button')].map(x=>x.textContent)");
+    assert.deepEqual(names.slice(4), ["Automatic", "720p", "360p", "180p"]);
+    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='180p').click()");
+    assert.equal(await panel("return [...p.querySelectorAll('button')].some(x=>x.textContent==='Reload page')"), true);
+    await until(async () => (await stored()).sites?.localhost?.quality === 180, "choice is stored");
+    await open("hlsHidden");
+    await b.eval("v.play()");
+    await wait(1200);
+    assert.equal(await b.eval("v.videoHeight"), 180);
+    await set({ quality: 720 }, {});
+    await open("hlsHidden");
+    await b.eval("v.play()");
+    await wait(1200);
+    assert.equal(await b.eval("v.videoHeight"), 720);
+  },
+
+  async "the settings page and the popup open without an error"({ b, set }) {
+    await set({ language: "de" });
+    const settings = await b.extension("new Promise((r)=>setTimeout(()=>r({title:document.querySelector('.brand-tag').textContent,keys:document.querySelectorAll('.key').length,left:document.body.textContent.match(/\\b(set|key|part|group)_\\w+/)?.[0]??''}),300))");
+    assert.deepEqual(settings, { title: "Einstellungen", keys: 28, left: "" });
+    const popup = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelector('#settings').textContent),300))", "popup/popup.html");
+    assert.equal(popup, "Einstellungen und Tasten");
+  },
+
+  async "a new key can be recorded on the settings page"({ b, stored }) {
+    await b.extension(`new Promise((r)=>setTimeout(()=>{document.getElementById("key-mute").click();
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"K",code:"KeyK",ctrlKey:true,shiftKey:true,bubbles:true}));setTimeout(()=>r(1),300)},300))`);
+    assert.equal((await stored()).settings.keys.mute, "Ctrl+Shift+K");
+  },
+};
+
+// The same for every kind of player: the list, a choice, the wanted quality.
+function quality(name, expected = ["Automatic", "720p", "360p", "180p"]) {
+  const low = parseInt(expected.at(-1), 10);
+  return async ({ b, open, panel, set, stored }) => {
+    await open(name);
+    const names = async () => (await panel("return [...p.querySelectorAll('button')].map(x=>x.textContent)")).slice(4);
+    await b.press("q");
+    assert.deepEqual(await names(), expected);
+    const pick = (text) => panel(`[...p.querySelectorAll('button')].find(x=>x.textContent==='${text}').click()`);
+    await pick(expected.at(-1));
+    await b.eval("v.play().catch(()=>{})"); // a change of the file may interrupt it
+    await until(() => b.eval(`v.videoHeight===${low}`), `shows ${low}`, 9000);
+    await pick("720p");
+    await until(() => b.eval("v.videoHeight===720"), "shows 720", 9000);
+    await until(async () => (await stored()).sites?.localhost?.quality === 720, "choice is stored");
+    await set({ quality: 360 }, {});
+    await open(name);
+    await b.eval("v.play().catch(()=>{})"); // a change of the file may interrupt it
+    await until(() => b.eval("v.videoHeight===360"), "the wanted quality everywhere", 9000);
+  };
+}
+
+const ABOUT = `(()=>{const x=document.querySelector("video");const can=(t)=>globalThis.MediaSource?.isTypeSupported(t);
+  return JSON.stringify({browser:navigator.userAgent.split(" ").pop(),trouble:window.trouble,ready:x?.readyState,network:x?.networkState,error:x?.error?.message,src:x?.currentSrc,
+    vp9:can('video/mp4;codecs="vp09.00.31.08"'),opus:can('audio/mp4;codecs="opus"'),both:can('video/mp4;codecs="vp09.00.31.08,opus"')})})()`;
+
+async function run(which, only, workers) {
+  const server = await serve();
+  const base = `http://localhost:${server.address().port}`;
+  const list = Object.entries(CASES).filter(([name]) => !only || name.includes(only));
+  const failed = [];
+  let index = 0;
+  const work = async () => {
+    const b = await drivers[which](path.join(__dirname, "..", "..", "dist", which));
+    const storage = "(globalThis.browser??chrome).storage.local";
+    const tools = {
+      b,
+      base,
+      time: () => b.eval("v.currentTime"),
+      osd: () => b.eval("document.querySelector('mcl-layer')?.shadowRoot.querySelector('[role=status]').textContent||''"),
+      panel: (code) => b.eval(`(()=>{const p=document.querySelector('mcl-layer')?.shadowRoot.querySelector('[role=dialog]')??null;${code}})()`),
+      stored: () => b.extension(`${storage}.get(null)`),
+      set: (settings, sites) => b.extension(`${storage}.set(${JSON.stringify({ settings, ...(sites ? { sites } : {}) })})`),
+      async open(name, at20 = true, video = "typeof v!=='undefined'&&v") {
+        await b.goto(`${base}/${name}`);
+        await until(() => b.eval(`(()=>{const x=${video};return !!x&&x.readyState>=1})()`), "the video is there", 10000);
+        await wait(150);
+        if (!at20) return;
+        await b.eval("(async()=>{v.pause();v.currentTime=20;await new Promise(r=>v.addEventListener('seeked',r,{once:true}))})()");
+        await wait(60);
+      },
+    };
+    try {
+      while (index < list.length) {
+        const [name, test] = list[index++];
+        const began = Date.now();
+        try {
+          await b.goto("about:blank");
+          await b.extension(`${storage}.clear()`);
+          b.problems.length = 0;
+          await test(tools);
+          assert.deepEqual(b.problems, [], "errors on the page");
+          console.log(`[OK]    ${name} (${((Date.now() - began) / 1000).toFixed(1)} s)`);
+        } catch (error) {
+          failed.push(name);
+          console.log(`[ERROR] ${name}\n        ${String(error.message).replaceAll("\n", "\n        ")}`);
+          // What the page knows about it, for failures that only show elsewhere.
+          const about = await b.eval(ABOUT).catch((e) => String(e));
+          console.log(`        ${about}`);
+        }
+      }
+    } finally {
+      await b.close();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(workers, list.length) }, work));
+  server.close();
+  server.closeAllConnections();
+  console.log(`\n${which}: ${list.length - failed.length} of ${list.length} good`);
+  return failed.length === 0;
+}
+
+const [which, only] = process.argv.slice(2);
+if (!["chrome", "firefox"].includes(which)) {
+  console.error("Use: node tests/browser/run.js chrome|firefox [part of a name]");
+  process.exit(2);
+}
+run(which, only, Number(process.env.BROWSERS) || 3).then((good) => process.exit(good ? 0 : 1), (error) => {
+  console.error(error);
+  process.exit(1);
+});

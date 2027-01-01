@@ -1,0 +1,22 @@
+{
+  "name": "mediacontrollayer",
+  "private": true,
+  "description": "Only for building and testing. The extension itself uses no packages.",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test tests/*_check.js",
+    "test:chrome": "node tests/browser/run.js chrome",
+    "test:firefox": "node tests/browser/run.js firefox",
+    "lint": "web-ext lint --source-dir dist/firefox --warnings-as-errors"
+  },
+  "devDependencies": {
+    "dashjs": "5.3.0",
+    "hls.js": "1.7.5",
+    "playwright": "1.63.0",
+    "plyr": "3.8.5",
+    "shaka-player": "5.4.0",
+    "video.js": "8.24.2",
+    "web-ext": "10.10.0"
+  }
+}
