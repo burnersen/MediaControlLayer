@@ -35,6 +35,18 @@
 
 Dann die Seite mit dem Video neu laden und eine Pfeiltaste drücken.
 
+## 📸 So sieht es aus
+
+**E drücken und alle deine Tasten sehen**, immer so, wie du sie eingestellt hast:
+
+![Alle Tasten mit dem, was sie tun, auf dem Video](screenshots/06-keys-de.png)
+
+| Bild anpassen (B) | Qualität wählen (Q) |
+|---|---|
+| ![Das Feld für das Bild mit Reglern für Helligkeit, Kontrast und mehr](screenshots/02-picture-de.png) | ![Die Liste der Qualitäten auf dem Video](screenshots/03-quality-de.png) |
+
+Die [Einstellungen](ANLEITUNG.md#einstellungen) und der [Knopf in der Symbolleiste](ANLEITUNG.md#der-knopf-in-der-symbolleiste) sind in der Anleitung zu sehen.
+
 ## ✨ Was es kann
 
 | Taste | Was passiert |
