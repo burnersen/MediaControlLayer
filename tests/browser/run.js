@@ -415,7 +415,8 @@ const CASES = {
       await wait(110);
     }
     near(await b.eval("v.currentTime"), 40, 0.2);
-    await wait(5000);
+    // A message goes with the body it is in, so look when the page is calm.
+    await until(() => b.eval("n>40"), "the page to calm down", 15000);
     await b.press("ArrowRight");
     assert.match(await osd(), /\+10 s/, "messages are there again");
   },
