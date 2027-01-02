@@ -18,13 +18,22 @@ globalThis.MCL.page = (() => {
     if (settings.theme === "auto") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = settings.theme;
     for (const element of document.querySelectorAll("[data-text]")) element.textContent = t(element.dataset.text);
+    for (const element of document.querySelectorAll("[data-name]")) {
+      element.title = t(element.dataset.name);
+      element.setAttribute("aria-label", element.title);
+    }
+    for (const element of document.querySelectorAll("[data-icon]")) {
+      element.prepend(MCL.icons.make(element.dataset.icon));
+      delete element.dataset.icon;
+    }
   }
 
   async function load() {
     const stored = await api.storage.local.get(["settings", "sites", "positions"]);
     return {
       settings: MCL.settings.clean(stored.settings),
-      sites: stored.sites || {},
+      // A damaged entry is left out instead of stopping the whole page.
+      sites: Object.fromEntries(Object.entries(stored.sites || {}).filter(([, site]) => site && typeof site === "object")),
       positions: Object.keys(stored.positions || {}).length,
     };
   }

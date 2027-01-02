@@ -7,25 +7,20 @@
 "use strict";
 
 (() => {
-  const { page, keys, logic, settings: rules } = globalThis.MCL;
+  const { page, keys, logic, icons, settings: rules } = globalThis.MCL;
   const { api, t } = page;
   const content = document.getElementById("content");
 
   const PARTS = [
-    { title: "part_jumps", names: ["jumpSmall", "jumpMedium", "jumpLarge", "digits"] },
-    { title: "part_speed", names: ["speedStep", "speedStandard", "speedCheck", "speedHold", "rememberSpeed"] },
-    { title: "part_quality", names: ["quality", "rememberPicture"], hint: "quality_hint" },
-    { title: "part_sound", names: ["volumeStep", "wheel"] },
-    { title: "part_behaviour", names: ["osd", "resume", "resumeMinutes", "pauseOnTab", "pauseOnBlur", "playOnReturn"] },
-    { title: "part_look", names: ["language", "theme"] },
+    { title: "part_jumps", icon: "forward", names: ["jumpSmall", "jumpMedium", "jumpLarge", "digits"] },
+    { title: "part_speed", icon: "speed", names: ["speedStep", "speedStandard", "speedCheck", "speedHold", "rememberSpeed"] },
+    { title: "part_quality", icon: "quality", names: ["quality", "rememberPicture"], hint: "quality_hint" },
+    { title: "part_sound", icon: "sound", names: ["volumeStep", "wheel"] },
+    { title: "part_behaviour", icon: "settings", names: ["osd", "resume", "resumeMinutes", "pauseOnTab", "pauseOnBlur", "playOnReturn"] },
+    { title: "part_look", icon: "language", names: ["language", "theme"] },
   ];
-  const KEY_GROUPS = {
-    group_jump: ["backSmall", "forwardSmall", "backMedium", "forwardMedium", "backLarge", "forwardLarge", "undoJump"],
-    group_play: ["playPause", "fullscreen", "mute", "volumeUp", "volumeDown"],
-    group_speed: ["slower", "faster", "speedNormal", "speedStandard", "speedCheck", "speedHold"],
-    group_more: ["loop", "panelQuality", "panelPicture"],
-    group_picture: ["brighter", "darker", "zoomIn", "zoomOut", "fit", "rotate", "pictureReset"],
-  };
+  const UNITS = { jumpSmall: "unit_seconds", jumpMedium: "unit_seconds", jumpLarge: "unit_seconds", resumeMinutes: "unit_minutes" };
+  const SIGNS = { volumeStep: "%", speedStep: "×", speedStandard: "×", speedCheck: "×", speedHold: "×" };
   const CHOICES = {
     language: { auto: "like_browser", de: "Deutsch", en: "English" },
     theme: { auto: "like_browser", light: "theme_light", dark: "theme_dark" },
@@ -78,6 +73,7 @@
     if (rule.kind === "flag") {
       input = make("input");
       input.type = "checkbox";
+      input.className = "switch";
       input.checked = settings[name];
       input.addEventListener("change", () => {
         settings[name] = input.checked;
@@ -105,13 +101,22 @@
       });
     }
     input.id = `set-${name}`;
-    line.append(input);
+    const unit = UNITS[name] ? t(UNITS[name]) : SIGNS[name];
+    if (unit) {
+      const both = make("span", "with-unit");
+      both.append(input, make("span", "", unit));
+      line.append(both);
+    } else line.append(input);
     return line;
   }
 
-  const card = (title, ...children) => {
+  const card = (title, icon, ...children) => {
     const box = make("section", "card");
-    box.append(make("h2", "", t(title)), ...children);
+    const head = make("h2", "part");
+    const sign = make("span", "sign");
+    sign.append(icons.make(icon));
+    head.append(sign, t(title));
+    box.append(head, ...children);
     return box;
   };
 
@@ -128,15 +133,16 @@
   function keysCard() {
     const double = doubles();
     const groups = make("div", "groups");
-    for (const [title, names] of Object.entries(KEY_GROUPS)) {
+    for (const [title, names] of Object.entries(rules.GROUPS)) {
       const group = make("div");
       group.append(make("h3", "", t(title)));
       for (const name of names) {
         const combo = settings.keys[name];
         const line = make("div", "set");
-        const b = button("key", combo ? keys.label(combo, language()) : t("keys_none"), () => listen(b, name));
+        const b = button("key", combo ? "" : t("keys_none"), () => listen(b, name));
+        if (combo) b.append(...keys.keyParts([combo], language()).map((part) => make(part.key ? "kbd" : "i", "", part.key || part.text)));
         b.id = `key-${name}`;
-        b.setAttribute("aria-label", `${t(`key_${name}`)}: ${b.textContent}`);
+        b.setAttribute("aria-label", `${t(`key_${name}`)}: ${combo ? keys.label(combo, language()) : b.textContent}`);
         b.classList.toggle("empty", !combo);
         b.classList.toggle("double", double.has(combo));
         line.append(make("span", "", t(`key_${name}`)), b);
@@ -150,7 +156,7 @@
       save();
       draw();
     }));
-    const box = card("part_keys", make("p", "hint", t("keys_hint")));
+    const box = card("part_keys", "keys", make("p", "hint", t("keys_hint")));
     if (double.size) box.append(make("p", "warn-box", t("keys_double", [...double].map((combo) => keys.label(combo, language())).join(", "))));
     box.append(groups, buttons);
     box.classList.add("all");
@@ -202,7 +208,7 @@
   }
 
   function sitesCard() {
-    const box = card("part_sites");
+    const box = card("part_sites", "remember");
     const names = Object.keys(sites).sort();
     if (!names.length) box.append(make("p", "muted", t("sites_none")));
     for (const host of names) {
@@ -233,13 +239,14 @@
     page.dress(settings);
     for (const b of document.querySelectorAll("#lang button")) b.classList.toggle("active", b.dataset.lang === language());
     const parts = make("div", "parts");
-    parts.append(keysCard());
+    const rest = make("div", "rest");
+    parts.append(keysCard(), rest);
     for (const part of PARTS) {
-      const box = card(part.title, ...part.names.map(field));
+      const box = card(part.title, part.icon, ...part.names.map(field));
       if (part.hint) box.append(make("span", "hint", t(part.hint)));
-      parts.append(box);
+      rest.append(box);
     }
-    parts.append(sitesCard());
+    rest.append(sitesCard());
     const buttons = make("div", "buttons");
     let sure = false;
     const reset = button("ghost", t("reset_all"), () => {

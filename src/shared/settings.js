@@ -15,8 +15,8 @@
     language: { kind: "choice", values: ["auto", "de", "en"], value: "auto" },
     theme: { kind: "choice", values: ["auto", "light", "dark"], value: "auto" },
 
-    jumpSmall: { kind: "number", min: 0.1, max: 600, value: 3 },
-    jumpMedium: { kind: "number", min: 0.1, max: 600, value: 10 },
+    jumpSmall: { kind: "number", min: 0.1, max: 600, value: 10 },
+    jumpMedium: { kind: "number", min: 0.1, max: 600, value: 30 },
     jumpLarge: { kind: "number", min: 0.1, max: 3600, value: 60 },
     digits: { kind: "flag", value: true },
     volumeStep: { kind: "number", min: 1, max: 50, value: 5 },
@@ -63,6 +63,7 @@
     loop: "L",
     panelQuality: "Q",
     panelPicture: "B",
+    overview: "E",
     brighter: "",
     darker: "",
     zoomIn: "",
@@ -71,6 +72,19 @@
     rotate: "",
     pictureReset: "",
   };
+
+  // The groups in which the settings page and the overview show the keys.
+  const GROUPS = {
+    group_jump: ["backSmall", "forwardSmall", "backMedium", "forwardMedium", "backLarge", "forwardLarge", "undoJump"],
+    group_play: ["playPause", "fullscreen", "mute", "volumeDown", "volumeUp"],
+    group_speed: ["slower", "faster", "speedNormal", "speedStandard", "speedCheck", "speedHold"],
+    group_more: ["panelQuality", "panelPicture", "loop", "overview"],
+    group_picture: ["darker", "brighter", "zoomOut", "zoomIn", "fit", "rotate", "pictureReset"],
+  };
+
+  // Raised when a default changes that is stored with the settings anyway.
+  const EDITION = 2;
+  const COMBO = /^(?:(?:Ctrl|Alt|Shift|Meta)\+){0,4}[^+\s]{1,30}$/;
 
   function cleanValue(rule, value) {
     if (rule.kind === "flag") return typeof value === "boolean" ? value : rule.value;
@@ -81,13 +95,22 @@
   }
 
   function clean(stored) {
-    const from = stored && typeof stored === "object" ? stored : {};
-    const out = {};
+    const from = stored && typeof stored === "object" ? { ...stored } : {};
+    // Until 0.1.0 a jump was 3 and 10 seconds. Whoever never changed that gets
+    // the new lengths, also when other settings were saved.
+    if (!(from.edition >= EDITION) && from.jumpSmall === 3 && from.jumpMedium === 10) {
+      delete from.jumpSmall;
+      delete from.jumpMedium;
+    }
+    const out = { edition: EDITION };
     for (const [name, rule] of Object.entries(TABLE)) out[name] = cleanValue(rule, from[name]);
     const keys = from.keys && typeof from.keys === "object" ? from.keys : {};
     out.keys = {};
     for (const [action, combo] of Object.entries(KEYS)) {
-      out.keys[action] = typeof keys[action] === "string" ? keys[action] : combo;
+      const own = keys[action];
+      if (own === "" || (typeof own === "string" && COMBO.test(own))) out.keys[action] = own;
+      // A new action never takes a key the user has given to something else.
+      else out.keys[action] = Object.values(keys).includes(combo) ? "" : combo;
     }
     return out;
   }
@@ -105,5 +128,5 @@
     return out;
   }
 
-  MCL.settings = { TABLE, KEYS, clean, cleanSite };
+  MCL.settings = { TABLE, KEYS, GROUPS, clean, cleanSite };
 })();

@@ -21,11 +21,17 @@ Pages that were open before have to be loaded again once.
 
 **Update:** Firefox: open the new file as above. Chrome: replace the contents of the folder and click the round arrow on `chrome://extensions`. Your settings stay. The extension never looks for updates by itself.
 
+## All keys at a glance
+
+![All keys with what they do, shown on the video](screenshots/06-keys-en.png)
+
+**E** shows your keys on the video. Any other key closes the overview and does what it always does, a click anywhere only closes it, and after 8 seconds it goes away by itself. It always shows the keys as you have set them, also the lengths of the jumps and your speeds.
+
 ## Jump
 
-![A jump of ten seconds, shown on the video with the new time](screenshots/01-jump-en.png)
+![A jump of thirty seconds, shown on the video with the new time](screenshots/01-jump-en.png)
 
-The arrow keys jump 3 seconds, with Shift 10, with Ctrl 60. The keys 0 to 9 jump to 0 to 90 % of the video. All lengths can be changed.
+The arrow keys jump 10 seconds, with Shift 30, with Ctrl 60. The keys 0 to 9 jump to 0 to 90 % of the video. All lengths can be changed.
 
 **U** goes back to before the last jump, like "back" in the browser. Several presses in a row count as one jump. It also works after a click on the page's own bar, and pressing it again goes back further.
 
@@ -45,11 +51,11 @@ Some players offer no way to change the quality from outside. Then the extension
 
 **B** opens the sliders. A double click on a slider sets it back.
 
-- **Brightness, contrast, saturation, gamma, warmth, hue, sharpness, grey, sepia, invert**
+- **Brightness, contrast, saturation, gamma, warmth, hue, grey, sepia, invert**
 - **Black bars:** crop them away or stretch the picture over them. Bars that are part of the film itself go away with **Zoom**.
 - **Zoom and move**, **turn** by 90°, **mirror**, **upside down**
 
-The picture is remembered for the site. Gamma, warmth and sharpness need more power from the computer than the others. If a 4K video starts to stutter, set these three back first.
+The picture is remembered for the site. Gamma and warmth need more power from the computer than the others. If a 4K video starts to stutter, set these two back first.
 
 ## Speed
 

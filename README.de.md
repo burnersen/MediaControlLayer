@@ -18,7 +18,7 @@
 
 *Kostenlos für alle, privat und im Beruf. Open Source unter der [GPLv3](#-lizenz).*
 
-![Ein Sprung um zehn Sekunden, auf dem Video mit der neuen Zeit angezeigt](screenshots/01-jump-de.png)
+![Ein Sprung um dreißig Sekunden, auf dem Video mit der neuen Zeit angezeigt](screenshots/01-jump-de.png)
 
 </div>
 
@@ -39,8 +39,8 @@ Dann die Seite mit dem Video neu laden und eine Pfeiltaste drücken.
 
 | Taste | Was passiert |
 |---|---|
-| ← → | 3 Sekunden zurück oder vor |
-| Umschalt + ← → | 10 Sekunden |
+| ← → | 10 Sekunden zurück oder vor |
+| Umschalt + ← → | 30 Sekunden |
 | Strg + ← → | 60 Sekunden |
 | U | Zurück vor den letzten Sprung |
 | ↑ ↓, M | Lautstärke, stumm |
@@ -51,10 +51,11 @@ Dann die Seite mit dem Video neu laden und eine Pfeiltaste drücken.
 | L | Schleife: Anfang, Ende, aus |
 | Q, B | Qualität wählen, Bild anpassen |
 | 0 bis 9 | Springt zu 0 bis 90 % |
+| **E** | **Zeigt alle deine Tasten auf dem Video** |
 
 - **Jede Taste und jede Zahl lässt sich ändern**, auch die Länge der Sprünge.
 - **Qualität, wie du sie willst:** direkt auf dem Video wählen oder einen Wunsch festlegen, etwa "überall 1080p". Hat ein Video sie nicht, wird die nächstniedrigere genommen.
-- **Bild anpassen:** Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Schärfe, Zoom, Drehen, Spiegeln, schwarze Balken wegschneiden.
+- **Bild anpassen:** Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Zoom, Drehen, Spiegeln, schwarze Balken wegschneiden.
 - **Merkt sich pro Seite:** Tempo, Qualität und Bild. Lange Videos gehen da weiter, wo du aufgehört hast.
 - **Macht von selbst Pause**, wenn du magst, sobald du den Tab oder das Fenster wechselst.
 - **Kommt dir nicht in die Quere:** Tippen, Regler und Scrollen gehen weiter wie gewohnt, und für einzelne Seiten lässt es sich abschalten.

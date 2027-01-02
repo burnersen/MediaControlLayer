@@ -21,11 +21,17 @@ Seiten, die vorher schon offen waren, müssen einmal neu geladen werden.
 
 **Aktualisieren:** Firefox: die neue Datei öffnen wie oben. Chrome: den Inhalt des Ordners ersetzen und auf `chrome://extensions` auf den runden Pfeil klicken. Deine Einstellungen bleiben. Die Erweiterung sucht nie von selbst nach Updates.
 
+## Alle Tasten auf einen Blick
+
+![Alle Tasten mit dem, was sie tun, auf dem Video](screenshots/06-keys-de.png)
+
+**E** zeigt deine Tasten auf dem Video. Jede andere Taste schließt die Übersicht und tut, was sie immer tut, ein Klick irgendwohin schließt sie nur, und nach 8 Sekunden geht sie von selbst weg. Sie zeigt immer die Tasten, wie du sie eingestellt hast, auch die Länge der Sprünge und deine Tempos.
+
 ## Springen
 
-![Ein Sprung um zehn Sekunden, auf dem Video mit der neuen Zeit angezeigt](screenshots/01-jump-de.png)
+![Ein Sprung um dreißig Sekunden, auf dem Video mit der neuen Zeit angezeigt](screenshots/01-jump-de.png)
 
-Die Pfeiltasten springen 3 Sekunden, mit Umschalt 10, mit Strg 60. Die Tasten 0 bis 9 springen zu 0 bis 90 % des Videos. Alle Längen lassen sich ändern.
+Die Pfeiltasten springen 10 Sekunden, mit Umschalt 30, mit Strg 60. Die Tasten 0 bis 9 springen zu 0 bis 90 % des Videos. Alle Längen lassen sich ändern.
 
 **U** geht zurück vor den letzten Sprung, wie "Zurück" im Browser. Mehrmals schnell hintereinander gedrückt zählt als ein Sprung. Es klappt auch nach einem Klick auf die Leiste der Seite, und nochmal drücken geht weiter zurück.
 
@@ -45,11 +51,11 @@ Manche Player lassen sich die Qualität von außen nicht ändern. Dann kürzt di
 
 **B** öffnet die Regler. Ein Doppelklick auf einen Regler stellt ihn zurück.
 
-- **Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Schärfe, Grau, Sepia, Umkehren**
+- **Helligkeit, Kontrast, Sättigung, Gamma, Wärme, Farbton, Grau, Sepia, Umkehren**
 - **Schwarze Balken:** wegschneiden oder das Bild darüber strecken. Balken, die im Film selbst stecken, gehen mit **Zoom** weg.
 - **Zoomen und verschieben**, um 90° **drehen**, **spiegeln**, **auf den Kopf** stellen
 
-Das Bild wird für die Seite gemerkt. Gamma, Wärme und Schärfe brauchen mehr Leistung als die anderen Regler. Wenn ein 4K-Video ruckelt, stell zuerst diese drei zurück.
+Das Bild wird für die Seite gemerkt. Gamma und Wärme brauchen mehr Leistung als die anderen Regler. Wenn ein 4K-Video ruckelt, stell zuerst diese beiden zurück.
 
 ## Tempo
 

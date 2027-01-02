@@ -392,7 +392,10 @@
     const result = tries(() => questions[question.ask](target, question), null);
     window.dispatchEvent(new CustomEvent("mcl-tell", { detail: JSON.stringify({ id: question.id, result }) }));
   }
-  window.addEventListener("mcl-ask", answer, true);
+  // Again when a page writes itself anew, see content/lasting.js.
+  const listen = () => window.addEventListener("mcl-ask", answer, true);
+  listen();
+  new MutationObserver(listen).observe(document, { childList: true });
 
   // --- 3. Stream lists ----------------------------------------------------------------
 

@@ -18,7 +18,7 @@
 
 *Free for everyone, at home or at work. Open source under the [GPLv3](#-license).*
 
-![A jump of ten seconds, shown on the video with the new time](screenshots/01-jump-en.png)
+![A jump of thirty seconds, shown on the video with the new time](screenshots/01-jump-en.png)
 
 </div>
 
@@ -39,8 +39,8 @@ Then reload the page with the video and press an arrow key.
 
 | Key | What happens |
 |---|---|
-| ← → | 3 seconds back or forward |
-| Shift + ← → | 10 seconds |
+| ← → | 10 seconds back or forward |
+| Shift + ← → | 30 seconds |
 | Ctrl + ← → | 60 seconds |
 | U | Back to before the last jump |
 | ↑ ↓, M | Volume, mute |
@@ -51,10 +51,11 @@ Then reload the page with the video and press an arrow key.
 | L | Loop: start, end, off |
 | Q, B | Choose the quality, adjust the picture |
 | 0 to 9 | Jump to 0 to 90 % |
+| **E** | **Shows all your keys on the video** |
 
 - **Every key and every number can be changed**, also the length of the jumps.
 - **Quality as you want it:** choose it on the video, or set a wish like "1080p everywhere". If a video does not have it, the next lower one is taken.
-- **Adjust the picture:** brightness, contrast, saturation, gamma, warmth, hue, sharpness, zoom, turn, mirror, crop black bars away.
+- **Adjust the picture:** brightness, contrast, saturation, gamma, warmth, hue, zoom, turn, mirror, crop black bars away.
 - **Remembers for each site:** speed, quality and picture. Long videos carry on where you stopped.
 - **Pauses by itself**, if you want, when you change the tab or the window.
 - **Stays out of the way:** typing, sliders and scrolling keep working, and it can be switched off for single sites.

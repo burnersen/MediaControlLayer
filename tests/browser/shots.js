@@ -65,7 +65,7 @@ main{padding:24px;display:grid;grid-template-columns:960px 1fr;gap:24px}.p{posit
       await page.keyboard.press("b");
       await page.evaluate(() => {
         const panel = document.querySelector("mcl-layer").shadowRoot.querySelector("[role=dialog]");
-        for (const [name, value] of Object.entries({ brightness: 118, contrast: 112, saturation: 135, warmth: 20, sharpness: 25 })) {
+        for (const [name, value] of Object.entries({ brightness: 118, contrast: 112, saturation: 135, warmth: 20 })) {
           const input = panel.querySelector(`[data-name=${name}]`);
           input.value = value;
           input.dispatchEvent(new Event("input"));
@@ -77,6 +77,10 @@ main{padding:24px;display:grid;grid-template-columns:960px 1fr;gap:24px}.p{posit
       await wait(200);
       await shot("03-quality");
       await page.keyboard.press("Escape");
+      await page.keyboard.press("e");
+      await wait(300);
+      await shot("06-keys");
+      await page.keyboard.press("Escape");
       await wait(600);
 
       const tab = await b.context.newPage();
@@ -85,7 +89,7 @@ main{padding:24px;display:grid;grid-template-columns:960px 1fr;gap:24px}.p{posit
       await wait(400);
       await shot("04-settings", tab, { fullPage: true });
       // The popup asks for the tab in front, so it is told which one is meant.
-      await tab.setViewportSize({ width: 320, height: 420 });
+      await tab.setViewportSize({ width: 340, height: 420 });
       await tab.addInitScript(() => {
         const query = chrome.tabs.query.bind(chrome.tabs);
         chrome.tabs.query = async () => (await query({})).filter((t) => t.url.startsWith("https://example.org"));

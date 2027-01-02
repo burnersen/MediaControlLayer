@@ -37,7 +37,7 @@ function manifest(browser, version) {
       // a name of its own: Chrome runs a file only once per page, also when
       // it is listed for both worlds, and the second world then misses it.
       { ...sites, js: ["page/logic.js", "page/playlist.js", "page/bridge.js"], world: "MAIN" },
-      { ...sites, js: [...SHARED, "shared/keys.js", "shared/i18n.js", "content/videos.js", "content/player.js", "content/picture.js", "content/ui.js", "content/main.js"] },
+      { ...sites, js: [...SHARED, "shared/keys.js", "shared/i18n.js", "shared/icons.js", "content/lasting.js", "content/videos.js", "content/player.js", "content/picture.js", "content/parts.js", "content/ui.js", "content/main.js"] },
     ],
   };
   if (browser === "firefox") {
