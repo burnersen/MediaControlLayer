@@ -35,6 +35,18 @@
 
 Then reload the page with the video and press an arrow key.
 
+## 📸 What it looks like
+
+**Press E and see all your keys**, always the way you have set them:
+
+![All keys with what they do, shown on the video](screenshots/06-keys-en.png)
+
+| Adjust the picture (B) | Choose the quality (Q) |
+|---|---|
+| ![The panel for the picture with sliders for brightness, contrast and more](screenshots/02-picture-en.png) | ![The list of qualities on the video](screenshots/03-quality-en.png) |
+
+The [settings](MANUAL.md#settings) and the [button in the toolbar](MANUAL.md#the-button-in-the-toolbar) are shown in the manual.
+
 ## ✨ What it does
 
 | Key | What happens |
