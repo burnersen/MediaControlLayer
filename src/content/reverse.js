@@ -238,7 +238,7 @@
       if (run.jumps || !video.paused || video.ended) return;
       stop(video); // a click on the page's own button
     },
-    play: (_e, run) => run.jumps && stop(run.video, { play: true }),
+    play: (_e, run) => run.jumps && !run.video.paused && stop(run.video, { play: true }),
     loadstart: (_e, run) => stop(run.video, { stay: false }),
   };
   videos.eachRoot((root) => {

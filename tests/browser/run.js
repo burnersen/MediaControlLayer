@@ -263,6 +263,25 @@ const CASES = {
     assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "true,false,1");
   },
 
+  async "backwards: a protected video cannot be drawn, so it is jumped through"({ b, open, time, osd }) {
+    await open("plain");
+    await b.eval(PROTECT);
+    await b.press("j");
+    await b.press("j");
+    await wait(2000);
+    assert.equal(await b.eval("document.querySelectorAll('canvas').length"), 0);
+    assert.match(await osd(), /2×/);
+    await b.press("k");
+    const at = await time();
+    assert.ok(at < 18.5 && at > 14, `went back: ${at}`);
+    assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "true,false,1");
+    await b.press("j");
+    await wait(300);
+    await b.press("l");
+    await wait(300);
+    assert.equal(await b.eval("[v.paused,v.muted].join()"), "false,false");
+  },
+
   async "backwards in a video that fills the screen itself, turned and in hidden parts"({ b, open, time }) {
     await open("bare");
     await b.press("f");
@@ -368,7 +387,7 @@ const CASES = {
     assert.equal(other.size, b.name === "firefox" ? "1280x720" : "800x450");
     assert.ok(other.bytes > 2000, `not empty: ${other.bytes}`);
     await open("plain");
-    await b.eval("navigator.requestMediaKeySystemAccess('org.w3.clearkey',[{videoCapabilities:[{contentType:'video/webm;codecs=\"vp9\"'}]}]).then(a=>a.createMediaKeys()).then(k=>v.setMediaKeys(k))");
+    await b.eval(PROTECT);
     await b.press("p");
     await until(async () => /copy-protected/.test(await osd()), "says why not");
     assert.equal(b.files().length, 0);
@@ -700,6 +719,9 @@ const CASES = {
     assert.equal((await stored()).settings.keys.mute, "Ctrl+Shift+K");
   },
 };
+
+// Makes the browser treat the video like one with copy protection.
+const PROTECT = `navigator.requestMediaKeySystemAccess('org.w3.clearkey',[{videoCapabilities:[{contentType:'video/webm;codecs="vp9"'}]}]).then((a)=>a.createMediaKeys()).then((k)=>v.setMediaKeys(k))`;
 
 // The list of qualities, without the tabs and the cross in front of it.
 const NAMES = "return [...p.querySelectorAll('button')].slice(4).map(x=>x.firstChild.textContent)";
