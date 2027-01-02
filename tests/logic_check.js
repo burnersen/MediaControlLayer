@@ -5,7 +5,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { logic, keys, settings } = require("./load.js")("shared/settings.js", "shared/logic.js", "shared/keys.js");
+const { logic, keys, settings, i18n } = require("./load.js")("shared/settings.js", "shared/logic.js", "shared/keys.js", "shared/i18n.js");
 const plain = (value) => JSON.parse(JSON.stringify(value)); // out of the other room
 
 test("a jump stays inside the video", () => {
@@ -139,4 +139,68 @@ test("settings: broken values fall back, known ones stay", () => {
 test("no key is given twice from the start", () => {
   const used = Object.values(settings.KEYS).filter(Boolean);
   assert.equal(new Set(used).size, used.length);
+});
+
+// --- Overview of the keys
+
+const lines = (stored, works, language = "en") => {
+  const now = settings.clean(stored);
+  const groups = keys.overview(now, settings.GROUPS, { language, text: (key, ...args) => i18n.text(language, key, ...args), format: (n) => logic.formatNumber(n, language, 2), works });
+  return groups.flatMap(({ rows }) => rows.map((row) => `${row.text}: ${row.keys.map((part) => part.key || part.text).join(" ")}`));
+};
+
+test("the overview shows the keys as they are", () => {
+  const normal = lines(null);
+  for (const line of ["10 seconds: ← →", "30 seconds: Shift + ← →", "60 seconds: Ctrl + ← →", "My usual speed (1.25×): G", "To 0 to 90 %: 0 to 9", "Show all keys: E"]) assert.ok(normal.includes(line), line);
+  assert.ok(lines(null, undefined, "de").includes("30 Sekunden: Umschalt + ← →"));
+  assert.ok(!normal.some((line) => /Brighter|Zoom/.test(line)), "what has no key is not listed");
+});
+
+test("the overview follows every change", () => {
+  const own = lines({ jumpSmall: 2.5, digits: false, speedCheck: 3, keys: { forwardSmall: "J", backSmall: "K", mute: "", backMedium: "", fullscreen: "Ctrl+Shift+F8", slower: "Alt+1", faster: "Plus", brighter: "W" } });
+  for (const line of ["2.5 seconds: K J", "Larger jump forward: Shift + →", "Fullscreen: Ctrl + Shift + F8", "Slower, faster: Alt + 1 / +", "Quick look speed (3×): H", "Brighter: W"]) assert.ok(own.includes(line), `${line}\n${own.join("\n")}`);
+  assert.ok(!own.some((line) => /Mute|0 to 90/.test(line)));
+});
+
+test("the overview never promises a key that does something else", () => {
+  const own = lines({ keys: { ...settings.KEYS, mute: "F" } }); // F twice: the first one wins
+  assert.ok(own.includes("Fullscreen: F"));
+  assert.ok(!own.some((line) => line.startsWith("Mute")));
+  const netflix = lines(null, (action) => !/^(back|forward|undoJump|percent|loop)/.test(action));
+  assert.ok(!netflix.some((line) => /seconds|0 to 90|Loop/.test(line)));
+  assert.ok(netflix.includes("Mute: M"));
+});
+
+test("new jump lengths, but never over what somebody chose", () => {
+  const jumps = (stored) => ["jumpSmall", "jumpMedium", "jumpLarge"].map((name) => settings.clean(stored)[name]);
+  assert.deepEqual(jumps(null), [10, 30, 60]);
+  assert.deepEqual(jumps({ jumpSmall: 3, jumpMedium: 10, jumpLarge: 60, volumeStep: 2 }), [10, 30, 60], "saved by 0.1.0");
+  assert.deepEqual(jumps({ jumpSmall: 5, jumpMedium: 10, jumpLarge: 60 }), [5, 10, 60]);
+  assert.deepEqual(jumps({ ...settings.clean(null), jumpSmall: 3, jumpMedium: 10 }), [3, 10, 60], "chosen in this version");
+});
+
+test("a new action leaves the user's keys alone", () => {
+  assert.equal(settings.clean({ keys: { mute: "E" } }).keys.overview, "");
+  assert.equal(settings.clean({ keys: { mute: "M" } }).keys.overview, "E");
+});
+
+test("nonsense in the storage never gets through", () => {
+  const odd = [undefined, null, 0, -1, NaN, Infinity, "", "x", "Ctrl+", "+", "a b", "<b>", "9".repeat(500), [], {}, true, { a: 1 }, [["x"]]];
+  for (const one of odd) {
+    settings.clean(one);
+    settings.cleanSite(one);
+    logic.cleanPicture(one);
+    const stored = { keys: {} };
+    for (const name of Object.keys(settings.TABLE)) stored[name] = one;
+    for (const name of Object.keys(settings.KEYS)) stored.keys[name] = one;
+    const now = settings.clean(stored);
+    for (const [name, rule] of Object.entries(settings.TABLE)) {
+      if (rule.kind === "number") assert.ok(now[name] >= rule.min && now[name] <= rule.max, name);
+      else if (rule.kind === "flag") assert.equal(typeof now[name], "boolean");
+      else assert.ok(rule.values.includes(now[name]), name);
+    }
+    for (const combo of Object.values(now.keys)) assert.ok(typeof combo === "string" && combo.length < 60);
+    lines(stored);
+    settings.clean({ keys: one });
+  }
 });

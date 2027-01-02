@@ -29,7 +29,11 @@ async function chrome(folder, { scale = 1, width = 1280, height = 900 } = {}) {
   const base = worker.url().replace(/background\.js$/, "");
   let page = context.pages()[0];
   const problems = [];
-  const listen = (p) => p.on("pageerror", (e) => problems.push(String(e)));
+  const listen = (p) => {
+    p.on("pageerror", (e) => problems.push(String(e)));
+    // What the extension caught itself is a mistake too, only without harm.
+    p.on("console", (m) => m.text().startsWith("MediaControlLayer:") && problems.push(m.text()));
+  };
   listen(page);
   return {
     name: "chrome",

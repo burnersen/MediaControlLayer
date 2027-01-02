@@ -46,7 +46,7 @@
     }
   }
 
-  window.addEventListener("mcl-shadow", (e) => {
+  MCL.listen(window, "mcl-shadow", (e) => {
     e.stopImmediatePropagation();
     addRoot(hiddenPart(e.composedPath()[0]));
   }, true);
@@ -169,7 +169,7 @@
 
   // A click on the player says "this one", a click elsewhere gives the arrow
   // keys back to the page.
-  window.addEventListener("pointerdown", (e) => {
+  MCL.listen(window, "pointerdown", (e) => {
     if (!e.isTrusted) return;
     if (MCL.ui && MCL.ui.owns(e)) return;
     const hit = at(e.clientX, e.clientY);
@@ -179,7 +179,7 @@
 
   // Firefox keeps clicks on the browser's own controls to itself. The video
   // gets the focus then, which says the same.
-  window.addEventListener("focusin", (e) => {
+  MCL.listen(window, "focusin", (e) => {
     const video = e.composedPath()[0];
     if (!(video instanceof HTMLVideoElement)) return;
     for (const other of all()) if (other !== video) noteOf(other).left = true;
@@ -191,6 +191,7 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
+  MCL.onRewritten.push(() => document.addEventListener("DOMContentLoaded", start, { once: true }));
 
   // call(root) for the page and every hidden part, now and later: media
   // events do not leave a hidden part, so they have to be heard inside.

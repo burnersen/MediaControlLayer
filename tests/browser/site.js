@@ -45,6 +45,18 @@ const PAGES = {
   jwplayer: stream(`const files=[null,"${FILM}","/media/film-360.webm"];let at=0;v.src=files[1];
     const api={getQualityLevels:()=>[{label:"Auto"},{label:"720p",height:720,bitrate:2},{label:"360p",height:360,bitrate:1}],getCurrentQuality:()=>at,setCurrentQuality(i){at=i;const p=!v.paused;v.src=files[i]||files[1];if(p)v.play()}};window.jwplayer=()=>api`, [], '<div class="box jwplayer" id="jw"><video id="v"></video></div>'),
   strict: page(`<div class="box"><video id="v" src="${FILM}"></video></div>`),
+  // A page that fights everything foreign: takes it away at once, hides it,
+  // and has bent the functions every script relies on.
+  hostile: page(`<style>body>*:not(.box){display:none!important;opacity:0!important;visibility:hidden!important;transform:scale(0)!important}</style><div class="box"><video id="v" src="${FILM}"></video></div><script>
+    new MutationObserver((l)=>{for(const m of l)for(const n of m.addedNodes)if(n.localName&&n.localName.includes("-"))n.remove()}).observe(document,{childList:true,subtree:true});
+    const no=()=>{throw new Error("bent")};JSON.stringify=no;JSON.parse=no;Array.prototype.map=no;Array.prototype.filter=no;Element.prototype.attachShadow=no;Element.prototype.append=no;
+    Document.prototype.createElement=no;CustomEvent=no;Element.prototype.getBoundingClientRect=no;HTMLElement.prototype.showPopover=no;Object.freeze(window.dashjs={});Object.defineProperty(window,"Hls",{value:1});</script>`),
+  // A page that throws its whole body away again and again.
+  rebuilt: page(`<div class="box"><video id="v" src="${FILM}"></video></div><script>const v=document.querySelector("video");let n=0;const t=setInterval(()=>{const b=document.createElement("body");b.append(v.parentElement);document.body.replaceWith(b);if(++n>40)clearInterval(t)},150)</script>`),
+  // Written anew after loading: that takes every listener off the window.
+  written: page(`<p>old</p><script>onload=()=>setTimeout(()=>{document.open();document.write('<!doctype html><body><div style="width:800px;height:450px"><video id="v" style="width:100%" src="${FILM}"></video></div>');document.close()},100)</script>`),
+  smallFrame: page(`<iframe id="f" allow="autoplay; fullscreen" width="330" height="190" src="http://127.0.0.1:PORT/tiny"></iframe><button id="button">b</button>`),
+  tiny: page(`<div style="width:320px;height:180px;margin:0"><video id="v" src="${FILM}" style="width:100%;height:100%"></video></div>`),
   none: page("<p>nothing here</p>"),
 };
 const STRICT = "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; script-src 'none'; require-trusted-types-for 'script'";

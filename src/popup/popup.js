@@ -26,8 +26,10 @@
     show("nopage", !host && allowed);
     show("page", Boolean(host));
     get("host").textContent = host;
+    get("letter").textContent = [...host][0]?.toUpperCase() || "";
     get("on").checked = !site.off;
     get("onText").textContent = t(site.off ? "popup_off" : "popup_on");
+    get("onText").classList.toggle("off", Boolean(site.off));
     show("video", !site.off && Boolean(status));
     show("novideo", !site.off && !status);
     show("pauses", !site.off);

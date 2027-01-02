@@ -58,7 +58,23 @@
     return seekable.length ? { start: seekable.start(0), end: seekable.end(seekable.length - 1), live: true } : { start: 0, end: 0, live: true };
   };
 
-  const say = (video, main, options) => settings.osd && ui.say(video, main, options);
+  // What is shown must never stop what a key does. So an odd page costs the
+  // message at most, and the reason is in the console.
+  function safely(work) {
+    try {
+      return work();
+    } catch (error) {
+      console.warn("MediaControlLayer:", error);
+      return undefined;
+    }
+  }
+  const say = (video, main, options) => settings.osd && safely(() => ui.say(video, main, options));
+  // The bar with the time left of it and the length on the right.
+  const progress = (video, time) => {
+    const { start, end, live } = range(video);
+    if (live || !(end > start)) return { below: timeLine(video, time) };
+    return { part: (time - start) / (end - start), ends: [logic.formatTime(time), logic.formatTime(video.duration)] };
+  };
   const timeLine = (video, time) => {
     const { live } = range(video);
     return live ? text("live") : `${logic.formatTime(time)} / ${logic.formatTime(video.duration)}`;
@@ -91,7 +107,7 @@
     remember(stateOf(video), from, Math.sign(delta));
     seek(video, target);
     const size = logic.formatNumber(Math.abs(delta), language, 1);
-    say(video, `${delta < 0 ? "−" : "+"}${size} s`, { below: timeLine(video, target), part: end > start ? (target - start) / (end - start) : null });
+    say(video, `${delta < 0 ? "−" : "+"}${size} s`, { icon: delta < 0 ? "back" : "forward", ...progress(video, target) });
   }
 
   function percent(video, tenth) {
@@ -100,7 +116,7 @@
     remember(stateOf(video), video.currentTime, "percent");
     const target = start + ((end - start) * tenth) / 10;
     seek(video, target);
-    say(video, `${tenth * 10} %`, { below: timeLine(video, target), part: tenth / 10 });
+    say(video, `${tenth * 10} %`, progress(video, target));
   }
 
   function undoJump(video) {
@@ -109,7 +125,7 @@
     state.lastJump = null;
     if (target === undefined) return say(video, text("undo_none"));
     seek(video, target);
-    return say(video, text("undo_done"), { below: timeLine(video, target) });
+    return say(video, text("undo_done"), { icon: "undo", ...progress(video, target) });
   }
 
   function volume(video, delta) {
@@ -119,7 +135,7 @@
     player.volume(video, { volume: next, muted: next === 0 ? undefined : false });
     video.volume = next;
     if (next > 0) video.muted = false;
-    say(video, text("volume", Math.round(next * 100)), { part: next });
+    say(video, text("volume", Math.round(next * 100)), { icon: next > 0 ? "sound" : "muted", part: next });
   }
 
   function mute(video) {
@@ -127,17 +143,17 @@
     player.volume(video, { muted });
     video.muted = muted;
     if (!muted && video.volume === 0) video.volume = 0.5;
-    say(video, muted ? text("muted") : text("volume", Math.round(video.volume * 100)), { part: muted ? 0 : video.volume });
+    say(video, muted ? text("muted") : text("volume", Math.round(video.volume * 100)), { icon: muted ? "muted" : "sound", part: muted ? 0 : video.volume });
   }
 
   function playPause(video) {
     stateOf(video).autoPaused = false;
     if (video.paused || video.ended) {
       Promise.resolve(video.play()).catch(() => say(video, text("play_refused"), { time: 3000 }));
-      say(video, "▶", { below: timeLine(video, video.currentTime) });
+      say(video, text("playing"), { icon: "play", ...progress(video, video.currentTime) });
     } else {
       video.pause();
-      say(video, "❚❚", { below: timeLine(video, video.currentTime) });
+      say(video, text("paused"), { icon: "pause", ...progress(video, video.currentTime) });
     }
   }
 
@@ -184,7 +200,7 @@
       return; // a browser may refuse very high values
     }
     if (keep && settings.rememberSpeed) saveSite({ speed: next === 1 ? null : next });
-    if (!quiet) say(video, speedText(next));
+    if (!quiet) say(video, speedText(next), { icon: "speed" });
   }
   // The same key again goes back to normal.
   const anchor = (video, speed) => setSpeed(video, Math.abs(video.playbackRate - speed) < 0.001 ? 1 : speed);
@@ -194,10 +210,10 @@
     if (on && state.hold === null) {
       state.hold = video.playbackRate;
       video.playbackRate = settings.speedHold;
-      say(video, `▶▶ ${speedText(settings.speedHold)}`, { time: 600000 });
+      say(video, speedText(settings.speedHold), { icon: "forward", time: 600000 });
     } else if (!on && state.hold !== null) {
       video.playbackRate = state.hold;
-      say(video, speedText(state.hold), { time: 600 });
+      say(video, speedText(state.hold), { icon: "speed", time: 600 });
       state.hold = null;
     }
   }
@@ -209,7 +225,7 @@
     const now = video.currentTime;
     if (!state.loop) {
       state.loop = { a: now, b: null };
-      return say(video, text("loop_a"), { below: logic.formatTime(now), time: 2000 });
+      return say(video, text("loop_a"), { icon: "loop", below: logic.formatTime(now), time: 2000 });
     }
     if (state.loop.b === null) {
       if (now - state.loop.a < 0.2) {
@@ -218,7 +234,7 @@
       }
       state.loop.b = now;
       runLoop(video, state);
-      return say(video, text("loop_on"), { below: `${logic.formatTime(state.loop.a)} ⇄ ${logic.formatTime(now)}`, time: 2000 });
+      return say(video, text("loop_on"), { icon: "loop", below: `${logic.formatTime(state.loop.a)} ⇄ ${logic.formatTime(now)}`, time: 2000 });
     }
     state.loop = null;
     return say(video, text("loop_off"));
@@ -258,9 +274,9 @@
     }
     const next = logic.cleanPicture(now);
     setPicture(video, next);
-    if (action === "rotate") say(video, `${text("picture_turn")} ${next.rotate}°`);
-    else if (action === "fit") say(video, `${text("picture_bars")}: ${text(`fit_${next.fit}`)}`);
-    else say(video, `${text(`picture_${PICTURE_KEYS[action][0]}`)} ${next[PICTURE_KEYS[action][0]]} %`);
+    if (action === "rotate") say(video, `${text("picture_turn")} ${next.rotate}°`, { icon: "turn" });
+    else if (action === "fit") say(video, `${text("picture_bars")}: ${text(`fit_${next.fit}`)}`, { icon: "frame" });
+    else say(video, `${text(`picture_${PICTURE_KEYS[action][0]}`)} ${next[PICTURE_KEYS[action][0]]} %`, { icon: "picture" });
   }
 
   // --- Quality
@@ -298,7 +314,7 @@
     player.want(want);
     if (offer.kind === "stream") stateOf(video).askReload = true;
     else player.set(video, choice === "auto" ? "auto" : choice.id);
-    say(video, want === "auto" ? text("quality_auto") : `${want}p`);
+    say(video, want === "auto" ? text("quality_auto") : `${want}p`, { icon: "quality" });
   }
 
   // Players are often ready a little after the first picture: try a few times.
@@ -333,7 +349,27 @@
     quality: () => qualityOffer(video),
     setQuality: (choice) => setQuality(video, choice),
   });
-  const openPanel = (video, tab) => ui.open(video, tab, panelActions(video));
+  const openPanel = (video, tab) => safely(() => ui.open(video, tab, panelActions(video)));
+
+  // --- Overview of the keys
+
+  let shownElsewhere = false; // another frame shows it: a key or click here closes it too
+  const tellShown = (on) => send({ type: "pass", to: "all", message: { type: "overview", on } });
+  function overview(video) {
+    const works = (action, combo) => !(JUMPS.test(action) && NO_JUMPS.test(here.host)) && !(/^Arrow(Up|Down)$/.test(combo) && clipFeed());
+    safely(() => {
+      const format = (n) => logic.formatNumber(n, language, 2);
+      const groups = keys.overview(settings, MCL.settings.GROUPS, { text, language, format, works });
+      ui.overview(video, groups, text, () => tellShown(false));
+      if (ui.showsKeys()) tellShown(true);
+    });
+  }
+  const closeElsewhere = () => {
+    if (!shownElsewhere) return;
+    shownElsewhere = false;
+    send({ type: "pass", to: "all", message: { type: "overview", close: true } });
+  };
+  MCL.listen(window, "pointerdown", closeElsewhere, true);
 
   const ACTIONS = {
     backSmall: (v) => jump(v, -settings.jumpSmall),
@@ -353,7 +389,7 @@
   };
   // These do nothing more while a key is held down.
   const ONCE = {
-    undoJump, playPause, fullscreen, mute, loop,
+    undoJump, playPause, fullscreen, mute, loop, overview,
     speedNormal: (v) => setSpeed(v, 1),
     speedStandard: (v) => anchor(v, settings.speedStandard),
     speedCheck: (v) => anchor(v, settings.speedCheck),
@@ -430,6 +466,17 @@
 
   function onKeyDown(e) {
     if (!isOn() || !e.isTrusted || e.isComposing) return;
+    closeElsewhere();
+    // Any key closes the overview and then does what it always does. Shift and
+    // the like alone do not count, they are the start of a combination.
+    if (ui.showsKeys() && keys.fromEvent(e)) {
+      ui.close();
+      if (e.key === "Escape" || actionFor(keys.fromEvent(e)) === "overview") {
+        swallow(e);
+        held.set(e.code, { action: "overview" });
+        return;
+      }
+    }
     if (ui.isOpen()) {
       if (e.key === "Escape") {
         swallow(e);
@@ -486,10 +533,10 @@
     release(entry);
   }
 
-  addEventListener("keydown", onKeyDown, true);
-  addEventListener("keyup", onKeyUp, true);
-  addEventListener("keypress", (e) => held.size && e.isTrusted && held.has(e.code) && swallow(e), true);
-  addEventListener("blur", () => {
+  MCL.listen(window, "keydown", onKeyDown, true);
+  MCL.listen(window, "keyup", onKeyUp, true);
+  MCL.listen(window, "keypress", (e) => held.size && e.isTrusted && held.has(e.code) && swallow(e), true);
+  MCL.listen(window, "blur", () => {
     for (const entry of held.values()) release(entry);
     held.clear();
   });
@@ -530,10 +577,14 @@
     if (wanted) addEventListener("wheel", onWheel, { capture: true, passive: false });
     else removeEventListener("wheel", onWheel, { capture: true });
   }
-  document.addEventListener("fullscreenchange", wheel);
+  MCL.listen(document, "fullscreenchange", wheel);
+  MCL.onRewritten.push(() => {
+    wheelOn = false; // gone with the others
+    wheel();
+  });
 
   let lastInput = 0;
-  for (const name of ["pointerdown", "pointerup", "click", "keydown"]) addEventListener(name, (e) => e.isTrusted && (lastInput = Date.now()), true);
+  for (const name of ["pointerdown", "pointerup", "click", "keydown"]) MCL.listen(window, name, (e) => e.isTrusted && (lastInput = Date.now()), true);
 
   // --- What the videos report ------------------------------------------------------------------
 
@@ -603,7 +654,7 @@
 
   videos.eachRoot((root) => {
     for (const [name, react] of Object.entries(MEDIA)) {
-      root.addEventListener(name, (e) => isVideo(e.target) && react(e.target), true);
+      (root === document ? MCL.listen.bind(null, root) : root.addEventListener.bind(root))(name, (e) => isVideo(e.target) && react(e.target), true);
     }
   });
 
@@ -646,11 +697,11 @@
     say(video, text("resumed", logic.formatTime(time)), { below: text("resumed_hint", keys.label(settings.keys.undoJump, language)), time: 4000 });
   }
 
-  addEventListener("pagehide", () => {
+  MCL.listen(window, "pagehide", () => {
     for (const video of videos.all()) savePosition(video, true);
     send({ type: "pass", to: "all", message: { type: "video", video: null } });
   });
-  addEventListener("pageshow", (e) => e.persisted && announce());
+  MCL.listen(window, "pageshow", (e) => e.persisted && announce());
 
   // --- Pause when somebody looks elsewhere
 
@@ -672,7 +723,7 @@
       if (settings.playOnReturn && video.paused) Promise.resolve(video.play()).catch(() => {});
     }
   }
-  document.addEventListener("visibilitychange", () => (document.hidden ? autoPause("pauseOnTab") : autoPlay()));
+  MCL.listen(document, "visibilitychange", () => (document.hidden ? autoPause("pauseOnTab") : autoPlay()));
 
   // A click into another frame of the page is a blur too. Only the top frame
   // knows whether the window really lost the focus, so it is asked.
@@ -686,8 +737,8 @@
     onMessage(message);
     send({ type: "pass", to: "all", message });
   }
-  addEventListener("blur", askTop);
-  addEventListener("focus", askTop);
+  MCL.listen(window, "blur", askTop);
+  MCL.listen(window, "focus", askTop);
 
   // --- Between the frames --------------------------------------------------------------------------
 
@@ -711,8 +762,8 @@
     }, 50);
   }
   if (!isTop) {
-    addEventListener("pointerup", () => announce(), true);
-    addEventListener("resize", () => announce());
+    MCL.listen(window, "pointerup", () => announce(), true);
+    MCL.listen(window, "resize", () => announce());
   }
 
   function status() {
@@ -748,6 +799,11 @@
         if (v && isOn()) run(v.video, message.action, message.repeat);
         break;
       }
+      case "overview":
+        if (message.close) {
+          if (ui.showsKeys()) ui.close();
+        } else if (message.from !== here.frameId) shownElsewhere = message.on === true;
+        break;
       case "release":
         for (const video of videos.all()) hold(video, false);
         break;
@@ -810,7 +866,7 @@
   }
 
   async function start() {
-    const [told2, stored] = await Promise.all([send({ type: "hello" }), api.storage.local.get(["settings", "sites"])]);
+    const [told2, stored] = await Promise.all([send({ type: "hello" }), api.storage.local.get(["settings", "sites"]).catch(() => ({}))]);
     if (told2) here = told2;
     started = true;
     use(stored.settings, stored.sites);

@@ -41,7 +41,9 @@ Release: write `.github/release-notes/1.2.3.md`, then "Release > Run workflow" w
 | `src/shared/` | tables and logic without a browser: settings, keys, texts, numbers |
 | `src/content/main.js` | keys, wheel, events of the videos, messages between frames |
 | `src/content/videos.js` | finds videos and decides which one is meant |
-| `src/content/picture.js`, `ui.js` | picture, messages and panel on the video |
+| `src/content/picture.js` | the picture of the video |
+| `src/content/ui.js`, `parts.js` | messages, panel and overview of the keys on the video, and their building blocks |
+| `src/content/lasting.js` | listeners that survive a page writing itself anew |
 | `src/page/` | runs in the page's own world: talks to players, trims stream lists |
 | `src/background.js` | passes messages on, the only writer of the storage |
 | `src/popup/`, `src/options/`, `src/ui/` | the two pages, house style of the kit |

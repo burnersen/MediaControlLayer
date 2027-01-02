@@ -12,31 +12,34 @@
 </head>
 <body class="popup">
 <header class="topbar">
-  <div class="brand"><img src="../icons/icon-48.png" width="24" height="24" alt=""><span class="brand-name">MediaControlLayer</span></div>
+  <div class="brand"><img src="../icons/icon-48.png" width="26" height="26" alt=""><span class="brand-name">MediaControlLayer</span></div>
+  <button class="gear" id="settings" data-name="popup_settings" data-icon="settings"></button>
 </header>
 <main>
   <p class="warn-box" id="access" hidden><span data-text="popup_no_access"></span> <button class="primary" id="allow" data-text="popup_allow"></button></p>
   <p class="note" id="nopage" data-text="popup_no_page" hidden></p>
   <div id="page" hidden>
-    <label class="check"><input type="checkbox" id="on"><span><b id="host"></b><span class="hint" id="onText"></span></span></label>
+    <label class="box site"><span class="letter" id="letter" aria-hidden="true"></span><span class="grow"><b id="host"></b><span class="state" id="onText"></span></span><input type="checkbox" class="switch" id="on"></label>
     <div id="novideo" class="note" hidden><b data-text="popup_no_video"></b><span class="hint" data-text="popup_reload"></span></div>
     <div id="video" hidden>
-      <div class="line"><span data-text="popup_speed"></span>
-        <span class="row"><button class="ghost small" id="slower" aria-label="-">−</button><b id="speed"></b><button class="ghost small" id="faster" aria-label="+">+</button></span></div>
-      <label class="line" id="qualityLine"><span data-text="popup_quality"></span><select id="quality"></select></label>
-      <button class="accent wide" id="picture" data-text="popup_picture"></button>
+      <div class="box">
+        <div class="line"><span class="what" data-icon="speed"><span data-text="popup_speed"></span></span>
+          <span class="stepper"><button id="slower" data-name="key_slower">−</button><b id="speed"></b><button id="faster" data-name="key_faster">+</button></span></div>
+        <label class="line" id="qualityLine"><span class="what" data-icon="quality"><span data-text="popup_quality"></span></span><select id="quality"></select></label>
+      </div>
+      <button class="accent wide glow" id="picture" data-icon="picture"><span data-text="popup_picture"></span></button>
     </div>
-    <div id="pauses">
-      <label class="check"><input type="checkbox" id="pauseOnTab"><span data-text="popup_pause_tab"></span></label>
-      <label class="check"><input type="checkbox" id="pauseOnBlur"><span data-text="popup_pause_blur"></span></label>
+    <div class="box" id="pauses">
+      <label class="line"><span class="what" data-icon="pause"><span data-text="popup_pause_tab"></span></span><input type="checkbox" class="switch" id="pauseOnTab"></label>
+      <label class="line"><span class="what" data-icon="pause"><span data-text="popup_pause_blur"></span></span><input type="checkbox" class="switch" id="pauseOnBlur"></label>
     </div>
   </div>
-  <button class="ghost wide" id="settings" data-text="popup_settings"></button>
 </main>
 <script src="../shared/settings.js"></script>
 <script src="../shared/logic.js"></script>
 <script src="../shared/keys.js"></script>
 <script src="../shared/i18n.js"></script>
+<script src="../shared/icons.js"></script>
 <script src="../ui/page.js"></script>
 <script src="popup.js"></script>
 </body>

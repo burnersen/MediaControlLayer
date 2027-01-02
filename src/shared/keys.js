@@ -59,5 +59,62 @@
     return map;
   }
 
-  MCL.keys = { fromEvent, label, byCombo };
+  // Two actions that belong together share a line: their text, and the setting
+  // that stands in it.
+  const PAIRS = {
+    backSmall: ["forwardSmall", "overview_seconds", "jumpSmall"],
+    backMedium: ["forwardMedium", "overview_seconds", "jumpMedium"],
+    backLarge: ["forwardLarge", "overview_seconds", "jumpLarge"],
+    volumeDown: ["volumeUp", "overview_volume"],
+    slower: ["faster", "overview_speed"],
+    darker: ["brighter", "overview_bright"],
+    zoomOut: ["zoomIn", "overview_zoom"],
+  };
+  const SPEEDS = ["speedStandard", "speedCheck", "speedHold"];
+
+  // The parts of one or two combinations: [Shift] + [left] [right], or both
+  // written out when they have nothing in common.
+  function keyParts(combos, language) {
+    const words = WORDS[language] || WORDS.en;
+    const split = combos.map((combo) => combo.split("+").map((part) => words[part] || part));
+    const plus = (list) => list.flatMap((part, i) => (i ? [{ text: "+" }, { key: part }] : [{ key: part }]));
+    const [a, b] = split;
+    if (!b) return plus(a);
+    if (a.slice(0, -1).join("+") === b.slice(0, -1).join("+")) return [...plus(a), { key: b.at(-1) }];
+    return [...plus(a), { text: "/" }, ...plus(b)];
+  }
+
+  // Everything the overview shows, made from the settings alone, so it always
+  // says what the keys really do. works(action, combo): whether it does
+  // anything on this page. format: writes a number.
+  function overview(settings, groups, { text, language, format, works = () => true }) {
+    const real = byCombo(settings.keys);
+    const comboOf = (action) => {
+      const combo = settings.keys[action];
+      return combo && real.get(combo) === action && works(action, combo) ? combo : "";
+    };
+    const out = [];
+    for (const [title, actions] of Object.entries(groups)) {
+      const rows = [];
+      const done = new Set();
+      for (const action of actions) {
+        if (done.has(action)) continue;
+        const [other, pairText, setting] = PAIRS[action] || [];
+        const combo = comboOf(action);
+        const second = other && actions.includes(other) ? comboOf(other) : "";
+        if (combo && second) {
+          done.add(other);
+          rows.push({ text: text(pairText, setting && format(settings[setting])), keys: keyParts([combo, second], language) });
+        } else if (combo) {
+          const name = text(`key_${action}`);
+          rows.push({ text: SPEEDS.includes(action) ? `${name} (${format(settings[action])}×)` : name, keys: keyParts([combo], language) });
+        }
+      }
+      if (title === "group_jump" && settings.digits && works("percent", "0")) rows.push({ text: text("overview_digits"), keys: [{ key: "0" }, { text: text("overview_to") }, { key: "9" }] });
+      if (rows.length) out.push({ title, rows });
+    }
+    return out;
+  }
+
+  MCL.keys = { fromEvent, label, byCombo, keyParts, overview };
 })();

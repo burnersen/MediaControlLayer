@@ -30,13 +30,13 @@ async function until(check, what, time = 6000) {
 
 // b: browser, open(page): goes there and waits for the video, at 20 seconds and paused
 const CASES = {
-  async "arrow keys jump 3, 10 and 60 seconds"({ b, open, time, osd }) {
+  async "arrow keys jump 10, 30 and 60 seconds"({ b, open, time, osd }) {
     await open("plain");
     await b.press("ArrowRight");
-    near(await time(), 23, 0.1);
-    assert.match(await osd(), /\+3 s.*0:23 \/ 1:30/s);
+    near(await time(), 30, 0.1);
+    assert.match(await osd(), /\+10 s.*0:30.*1:30/s);
     await b.press("Shift+ArrowRight");
-    near(await time(), 33, 0.1);
+    near(await time(), 60, 0.1);
     await b.press("Ctrl+ArrowLeft");
     near(await time(), 0, 0.1);
     await b.press("Ctrl+ArrowRight");
@@ -44,20 +44,20 @@ const CASES = {
     await b.press("Ctrl+ArrowRight");
     near(await time(), 89.9, 0.2, "stops before the end");
     await b.press("ArrowLeft");
-    near(await time(), 86.9, 0.2);
+    near(await time(), 79.9, 0.2);
     assert.doesNotMatch(await b.eval("seen.join()"), /Arrow/, "the page must not see these keys");
   },
 
   async "the page's own arrow keys do not count any more"({ b, open, time }) {
     await open("greedy");
     await b.press("ArrowRight");
-    near(await time(), 23, 0.1);
+    near(await time(), 30, 0.1);
   },
 
   async "the last jump can be taken back, also a click on the page's own bar"({ b, open, time }) {
     await open("plain");
     for (let i = 0; i < 3; i++) await b.press("ArrowRight");
-    near(await time(), 29, 0.1);
+    near(await time(), 50, 0.1);
     await b.press("u");
     near(await time(), 20, 0.1, "three presses in a row are one jump");
     await wait(400);
@@ -234,7 +234,7 @@ const CASES = {
     assert.match(style, /clip-path: inset\(18\.75px 150px\)|clip-path: inset\(18\.75px 150px 18\.75px 150px\)/);
     await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Crop away').click();const i=p.querySelector('input[data-name=zoom]');i.value=100;i.dispatchEvent(new Event('input'))");
     near(parseFloat(/scale: ([\d.]+)/.exec(await b.eval("v.style.cssText"))[1]), 600 / 337.5, 0.01, "no bars");
-    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Keep').click();[...p.querySelectorAll('button')].find(x=>x.textContent==='90° right').click()");
+    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='Keep').click();[...p.querySelectorAll('button')].find(x=>x.textContent==='Turn').click()");
     const r = await b.eval("(()=>{const r=v.getBoundingClientRect();return {w:r.width,h:r.height}})()");
     near(r.h, 600, 1, "turned height");
     near(r.w, 337.5, 1, "turned width");
@@ -260,7 +260,7 @@ const CASES = {
     await b.press("f");
     await until(() => b.eval("document.fullscreenElement?.id==='box'"), "fullscreen of the box");
     await b.press("ArrowRight");
-    assert.match(await osd(), /\+3 s/);
+    assert.match(await osd(), /\+10 s/);
     assert.equal(await b.eval("document.querySelector('mcl-layer').matches(':popover-open')"), true);
     await b.eval("v.volume=0.5");
     await b.wheel(300, 300, -120);
@@ -276,7 +276,7 @@ const CASES = {
   async "hidden parts of a page (closed shadow root)"({ b, open, time }) {
     await open("shadow");
     await b.press("ArrowRight");
-    near(await time(), 23, 0.1);
+    near(await time(), 30, 0.1);
     await b.press("h");
     near(await b.eval("v.playbackRate"), 1.75, 1e-6);
   },
@@ -290,7 +290,7 @@ const CASES = {
     await wait(300);
     await b.frameEval("v.currentTime=20");
     await b.press("ArrowRight");
-    await until(async () => Math.abs((await b.frameEval("v.currentTime")) - 23) < 0.2, "jump in the frame");
+    await until(async () => Math.abs((await b.frameEval("v.currentTime")) - 30) < 0.2, "jump in the frame");
     await b.press("m");
     await until(() => b.frameEval("v.muted"), "mute in the frame");
     await b.press("f");
@@ -304,10 +304,10 @@ const CASES = {
     await b.eval(`${video}.currentTime=20`);
     await wait(300);
     await b.press("ArrowRight");
-    near(await b.eval(`${video}.currentTime`), 23, 0.1);
-    assert.match(await osd(), /\+3 s/);
+    near(await b.eval(`${video}.currentTime`), 30, 0.1);
+    assert.match(await osd(), /\+10 s/);
     await b.press("b");
-    assert.equal(await panel("return getComputedStyle(p).width"), "320px");
+    assert.equal(await panel("return getComputedStyle(p).width"), "372px");
   },
 
   async "switched off for the site, everything is the page's"({ b, open, time, set }) {
@@ -328,6 +328,144 @@ const CASES = {
     assert.equal(await b.eval("v.muted"), false);
   },
 
+  async "overview: shows the keys as they are set, any key closes it and still works"({ b, open, panel, set, time }) {
+    await set({ jumpSmall: 7, keys: { forwardSmall: "J", backSmall: "K", mute: "", overview: "I" } });
+    await open("plain");
+    await b.press("e");
+    assert.equal(await panel("return p===null"), true, "E is free now");
+    await b.press("i");
+    const text = await panel("return p.textContent");
+    assert.match(text, /7 secondsKJ/);
+    assert.match(text, /30 secondsShift\+←→/);
+    assert.doesNotMatch(text, /Mute/);
+    await b.down("Shift");
+    assert.equal(await panel("return p===null"), false, "Shift alone is only the start");
+    await b.up("Shift");
+    await b.press("j");
+    assert.equal(await panel("return p===null"), true);
+    near(await time(), 27, 0.1);
+    await b.press("i");
+    await b.press("z"); // not ours: closes, and the page gets it
+    assert.equal(await panel("return p===null"), true);
+    assert.match(await b.eval("seen.join()"), /keydown:z/);
+    await b.press("i");
+    await b.press("i");
+    assert.equal(await panel("return p===null"), true);
+    await b.press("i");
+    await b.press("Escape");
+    assert.equal(await panel("return p===null"), true);
+    assert.doesNotMatch(await b.eval("seen.join()"), /Escape/);
+  },
+
+  async "overview: a click anywhere only closes it, and time does too"({ b, open, panel }) {
+    await open("plain");
+    await b.eval("window.clicks=[];addEventListener('click',e=>clicks.push(e.target.localName));v.pause()");
+    for (const [x, y] of [[400, 250], [1100, 600], [420, 60]]) {
+      await b.press("e");
+      assert.equal(await panel("return p===null"), false);
+      await b.click(x, y);
+      assert.equal(await panel("return p===null"), true, `a click at ${x}, ${y}`);
+    }
+    assert.doesNotMatch(await b.eval("clicks.join()"), /video|button/);
+    assert.equal(await b.eval("v.paused"), true);
+    await b.press("e");
+    await wait(7000);
+    assert.equal(await panel("return p===null"), false);
+    await until(() => panel("return p===null"), "closes by itself", 3000);
+  },
+
+  async "overview: fits into a small player, and the page around it closes it"({ b, base }) {
+    await b.goto(`${base}/smallFrame`);
+    await until(() => b.frameEval("typeof v!=='undefined'&&v.readyState>1"), "video in the frame");
+    await b.frameEval("v.play().catch(()=>{})");
+    await wait(500);
+    await b.frameEval("v.pause()");
+    await wait(300);
+    const shown = () => b.frameEval("(()=>{const p=document.querySelector('mcl-layer')?.shadowRoot.querySelector('[role=dialog]');if(!p)return null;const r=p.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,w:innerWidth,h:innerHeight}})()");
+    await b.press("e");
+    const r = await until(shown, "overview in the frame");
+    assert.ok(r.left >= 0 && r.top >= 0 && r.right <= r.w + 1 && r.bottom <= r.h + 1, JSON.stringify(r));
+    await wait(200);
+    await b.click(600, 500);
+    await until(async () => !(await shown()), "a click on the page around closes it");
+    await b.press("e");
+    await until(shown, "open again");
+    await wait(200);
+    await b.press("z");
+    await until(async () => !(await shown()), "a key pressed outside closes it");
+  },
+
+  async "odd pages: one that fights everything foreign"({ b, open }) {
+    await open("hostile", false);
+    await b.eval("v.currentTime=20");
+    await wait(300);
+    for (const key of ["ArrowRight", "q", "b", "e", "Escape", "b", "d", "m", "l"]) await b.press(key);
+    near(await b.eval("v.currentTime"), 30, 0.2, "jumps all the same");
+    near(await b.eval("v.playbackRate"), 1.05, 1e-6);
+    assert.equal(await b.eval("v.muted"), true);
+    await b.press("ArrowLeft");
+    near(await b.eval("v.currentTime"), 20, 0.2, "and nothing is stuck");
+  },
+
+  async "odd pages: one that throws its body away again and again"({ b, open, osd }) {
+    await open("rebuilt", false);
+    await b.eval("v.currentTime=20");
+    for (let i = 0; i < 8; i++) {
+      await b.press(["e", "b", "q", "ArrowRight"][i % 4]);
+      await wait(110);
+    }
+    near(await b.eval("v.currentTime"), 40, 0.2);
+    await wait(5000);
+    await b.press("ArrowRight");
+    assert.match(await osd(), /\+10 s/, "messages are there again");
+  },
+
+  async "odd pages: one written anew after loading"({ b, base }) {
+    await b.goto(`${base}/written`);
+    await until(() => b.eval("document.querySelector('video')?.readyState>=1"), "the new video");
+    await b.eval("document.querySelector('video').currentTime=20");
+    await wait(300);
+    await b.press("ArrowRight");
+    near(await b.eval("document.querySelector('video').currentTime"), 30, 0.2);
+  },
+
+  async "odd settings: whatever is in the storage, the keys work"({ b, open, time, set }) {
+    for (const odd of ["'x'", "[]", "7", "{keys:3,jumpSmall:'a',speedStep:-5,wheel:{},quality:[]}"]) {
+      await b.extension(`(globalThis.browser??chrome).storage.local.set({settings:${odd},sites:${odd === "7" ? "{localhost:5}" : odd},positions:${odd}})`);
+      await open("plain");
+      await b.press("ArrowRight");
+      near(await time(), 30, 0.1, odd);
+      const page = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelectorAll('.key').length),300))");
+      assert.equal(page, 29, `settings page with ${odd}`);
+    }
+    await set({}, {});
+  },
+
+  // Always the same "random" order, so a failure can be looked at again.
+  async "wild pressing of keys does no harm"({ b, open, panel, osd }) {
+    let seed = 7;
+    const pick = (list) => list[(seed = (seed * 48271) % 2147483647) % list.length];
+    const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift+ArrowRight", "Ctrl+ArrowLeft", "Space", "u", "m", "s", "d", "r", "g", "h", "l", "q", "b", "e", "Escape", "5", "0", "z", "Enter", "Tab"];
+    for (const name of ["plain", "letterbox", "sources", "shadow"]) {
+      await open(name);
+      for (let i = 0; i < 45; i++) {
+        await b.press(pick(KEYS));
+        if (i % 9 === 8) await b.click(pick([100, 400, 790]), pick([60, 250, 400]));
+      }
+      await b.press("Escape");
+      await b.press("Escape");
+      await b.press("r");
+      // A loop may be on, and would rightly take a jump back to its start.
+      for (let i = 0; i < 4 && !/Loop off/.test(await osd()); i++) await b.press("l");
+      await b.eval("v.pause();v.currentTime=20;if(document.activeElement)document.activeElement.blur()");
+      await wait(200);
+      await b.press("ArrowRight");
+      near(await b.eval("v.currentTime"), 30, 0.2, name);
+      near(await b.eval("v.playbackRate"), 1, 1e-6, name);
+      assert.equal(await panel("return p===null"), true);
+    }
+  },
+
   "quality: hls.js": quality("hls"),
   "quality: dash.js": quality("dash"),
   "quality: Shaka Player": quality("shaka"),
@@ -340,9 +478,8 @@ const CASES = {
   async "quality: a player nobody can talk to gets a trimmed list"({ b, open, panel, set, stored }) {
     await open("hlsHidden");
     await b.press("q");
-    const names = await panel("return [...p.querySelectorAll('button')].map(x=>x.textContent)");
-    assert.deepEqual(names.slice(4), ["Automatic", "720p", "360p", "180p"]);
-    await panel("[...p.querySelectorAll('button')].find(x=>x.textContent==='180p').click()");
+    assert.deepEqual(await panel(NAMES), ["Automatic", "720p", "360p", "180p"]);
+    await panel("[...p.querySelectorAll('button')].find(x=>x.firstChild.textContent==='180p').click()");
     assert.equal(await panel("return [...p.querySelectorAll('button')].some(x=>x.textContent==='Reload page')"), true);
     await until(async () => (await stored()).sites?.localhost?.quality === 180, "choice is stored");
     await open("hlsHidden");
@@ -359,8 +496,8 @@ const CASES = {
   async "the settings page and the popup open without an error"({ b, set }) {
     await set({ language: "de" });
     const settings = await b.extension("new Promise((r)=>setTimeout(()=>r({title:document.querySelector('.brand-tag').textContent,keys:document.querySelectorAll('.key').length,left:document.body.textContent.match(/\\b(set|key|part|group)_\\w+/)?.[0]??''}),300))");
-    assert.deepEqual(settings, { title: "Einstellungen", keys: 28, left: "" });
-    const popup = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelector('#settings').textContent),300))", "popup/popup.html");
+    assert.deepEqual(settings, { title: "Einstellungen", keys: 29, left: "" });
+    const popup = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelector('#settings').title),300))", "popup/popup.html");
     assert.equal(popup, "Einstellungen und Tasten");
   },
 
@@ -371,15 +508,18 @@ const CASES = {
   },
 };
 
+// The list of qualities, without the tabs and the cross in front of it.
+const NAMES = "return [...p.querySelectorAll('button')].slice(4).map(x=>x.firstChild.textContent)";
+
 // The same for every kind of player: the list, a choice, the wanted quality.
 function quality(name, expected = ["Automatic", "720p", "360p", "180p"]) {
   const low = parseInt(expected.at(-1), 10);
   return async ({ b, open, panel, set, stored }) => {
     await open(name);
-    const names = async () => (await panel("return [...p.querySelectorAll('button')].map(x=>x.textContent)")).slice(4);
+    const names = () => panel(NAMES);
     await b.press("q");
     assert.deepEqual(await names(), expected);
-    const pick = (text) => panel(`[...p.querySelectorAll('button')].find(x=>x.textContent==='${text}').click()`);
+    const pick = (text) => panel(`[...p.querySelectorAll('button')].find(x=>x.firstChild.textContent==='${text}').click()`);
     await pick(expected.at(-1));
     await b.eval("v.play().catch(()=>{})"); // a change of the file may interrupt it
     await until(() => b.eval(`v.videoHeight===${low}`), `shows ${low}`, 9000);
