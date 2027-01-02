@@ -37,6 +37,38 @@ Die Pfeiltasten springen 10 Sekunden, mit Umschalt 30, mit Strg 60. Die Tasten 0
 
 In einem Livestream kannst du so weit zurück, wie die Seite ihn aufhebt.
 
+## Rückwärts, Stopp, vorwärts: J, K, L
+
+Wie im Schnittprogramm:
+
+- **L** spielt vorwärts, jeder weitere Druck ist schneller: 2×, 4×, 8×.
+- **J** spielt rückwärts und wird genauso mit jedem Druck schneller.
+- **K** hält an oder spielt ab. Danach gilt wieder dein normales Tempo, nach der Leertaste auch. Die schnellen Tempos werden nie für die Seite gemerkt.
+
+Jede andere Taste für Sprünge, Tempo oder Ton beendet das Rückwärtsspielen, und das Video läuft weiter wie vorher. **U** bringt dich dahin zurück, wo du J gedrückt hast.
+
+Kein Browser kann von sich aus rückwärts abspielen. Die Erweiterung lässt das Stück davor stumm durchlaufen, hebt die Bilder kurz auf und zeigt sie umgedreht. Deshalb gibt es keinen Ton, das Bild ist solange etwas weniger scharf, und wie flüssig es läuft, hängt vom Video und vom Rechner ab. Player laden immer nur nach vorne. Direkt nach einem Sprung in die Mitte muss das Stück davor erst geladen werden, und bei langsamer Leitung hält es dafür ab und zu an.
+
+## Bild für Bild
+
+**,** geht genau ein Bild zurück, **.** eins vor, ein laufendes Video hält dabei an. Halt die Taste gedrückt, um weiterzugehen. In Firefox läuft das Video beim ersten Druck ganz kurz über ein paar Bilder, daran erkennt die Erweiterung, wie lang ein Bild dauert. Bei Videos mit ungleichmäßigen Bildern, etwa manchen Bildschirmaufnahmen, kann es dort mal um eins danebenliegen.
+
+## Bild speichern
+
+**P** speichert das Bild des Videos als PNG in deinen Downloads, in der vollen Größe, in der das Video gerade läuft: bei einem 4K-Video also in 4K. In den Einstellungen kannst du stattdessen JPG wählen, mit einem Regler für die Qualität: Die Dateien werden kleiner, aber feine Details leiden. Bedienleiste, Meldungen und deine Änderungen am Bild sind nicht drauf. Steht die Qualität auf Automatisch, schau mit **Q** nach, ob gerade die beste läuft.
+
+- **Chrome** lässt Erweiterungen das Bild nicht lesen, wenn das Video von einer anderen Seite kommt oder eine Datei von deinem Rechner ist. Dann wird der sichtbare Teil des Videos gespeichert, mit allem, was darauf liegt, und eine Meldung sagt das. Firefox speichert auch da die volle Größe.
+- **Kopierschutz:** Von solchen Videos gibt der Browser kein Bild her, und die Erweiterung sagt dir das.
+
+## Videodateien von deinem Rechner
+
+Alle Tasten gehen auch bei einer Videodatei, die du im Browser öffnest. Erlaube das einmal:
+
+- **Firefox** (ab 153): Add-ons > MediaControlLayer > Berechtigungen, dort den Zugriff auf lokale Dateien einschalten.
+- **Chrome:** Erweiterungen > MediaControlLayer > Details, dort den Zugriff auf Datei-URLs einschalten.
+
+Lade dann die Seite mit dem Video neu. Welche Dateien laufen, hängt vom Browser ab: MP4 mit H.264 und WebM gehen sicher, viele MKV-Dateien nicht.
+
 ## Qualität wählen
 
 ![Die Liste der Qualitäten auf dem Video](screenshots/03-quality-de.png)
@@ -65,7 +97,7 @@ Das Tempo wird für die Seite gemerkt. Livestreams starten immer mit normalem Te
 
 ## Schleife
 
-**L** setzt den Anfang, nochmal **L** das Ende, dann wiederholt sich der Abschnitt. Beim dritten Druck ist Schluss.
+**A** setzt den Anfang, nochmal **A** das Ende, dann wiederholt sich der Abschnitt. Beim dritten Druck ist Schluss. Bis Version 0.2.0 lag das auf L.
 
 ## Da weiterschauen, wo du aufgehört hast
 
@@ -100,17 +132,19 @@ Klick auf eine Taste und drück die neue. Esc lässt alles, wie es war, die Rüc
 
 - **Keine Erweiterung läuft auf jeder Seite.** Browser sperren ihre eigenen Seiten und ihre Stores.
 - **Die Qualität** lässt sich bei YouTube wählen, in eingebetteten Vimeo-Videos und bei Playern mit hls.js, dash.js, Shaka Player, video.js, JW Player oder Plyr, und das ist ein großer Teil des Netzes. Player, die ihr Video auf eigene Art laden, zum Beispiel Twitch, bieten hier keine Auswahl.
-- **Netflix:** Springen von außen bricht das Video dort mit einem Fehler ab, deshalb bleiben die Pfeiltasten die von Netflix. Andere Dienste mit Kopierschutz sind nicht getestet.
+- **Netflix:** Springen von außen bricht das Video dort mit einem Fehler ab, deshalb bleiben die Pfeiltasten die von Netflix, und Rückwärtsspielen und Einzelbilder sind dort aus. Andere Dienste mit Kopierschutz sind nicht getestet.
 
 ## Wenn etwas nicht klappt
 
 | Problem | Was du tun kannst |
 |---|---|
 | Bei keiner Taste passiert etwas | Lade die Seite neu. Das ist nach dem Installieren einmal nötig, wenn sie schon offen war. Schau dann auf den Knopf in der Symbolleiste: Ist es für diese Seite an? |
+| Bei einer Videodatei von deinem Rechner passiert nichts | Siehe [Videodateien von deinem Rechner](#videodateien-von-deinem-rechner). |
 | "Die Erweiterung darf noch nicht auf Webseiten arbeiten." | Klick neben der Meldung auf **Erlauben**. In Firefox geht es auch unter Add-ons > MediaControlLayer > Berechtigungen. |
 | "Der Browser lässt das Video nicht starten." | Browser starten ein Video mit Ton erst nach einem Klick auf die Seite. Klick es einmal an. |
 | "Diese Seite erlaubt hier kein Vollbild." | Die Seite verbietet das Vollbild für ein eingebettetes Video. Öffne das Video auf seiner eigenen Seite. |
 | "Dieser Player bietet keine Auswahl der Qualität." | Siehe [Grenzen](#wo-es-grenzen-gibt). Hat das Video gerade erst angefangen, versuch es nach ein paar Sekunden nochmal. |
+| "Dieses Video ist kopiergeschützt." | Der Browser gibt kein Bild davon her, siehe [Bild speichern](#bild-speichern). |
 | Eine andere Erweiterung macht dasselbe | Zwei Erweiterungen für dieselben Tasten kommen sich in die Quere. Schalte eine davon aus. |
 
 ## Selbst bauen

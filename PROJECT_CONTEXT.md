@@ -1,6 +1,6 @@
 # Project context
 
-For whoever goes on working here, human or AI. Read `CLAUDE.md` first for the rules and the structure. State: 2 January 2027, version 0.2.0.
+For whoever goes on working here, human or AI. Read `CLAUDE.md` first for the rules and the structure. State: 2 January 2027, version 0.3.0.
 
 ## What it is for
 
@@ -12,10 +12,11 @@ The players on websites jump too far, hide the quality and all use other keys. M
 - On as many sites as possible. The quality can be chosen by hand.
 - Picture adjustment with everything that can usually be set, except sharpness: it made videos stutter and was taken out in 0.2.0.
 - Jumps of 10, 30 and 60 seconds. An overview of the keys on E, never hard coded, always as the user has set them.
+- J, K, L as in DaVinci Resolve (backwards, stop, forwards, faster with each press), comma and point for single frames, P for the picture in full size, PNG or JPG with a slider. Everything can be given another key.
 - It must not break on any page: an error in one part never stops the others.
 - User interface, README and manual in German and English. The README format follows the kit (D14), because the website is built from it: one `###` line, main picture, `MANUAL.md` and `ANLEITUNG.md`, pictures ending in `-en` and `-de`.
 
-**Left out on purpose** (decided by the owner, do not bring up again without a reason): sound delay, volume over 100 %, night mode, faster silent parts, double click zones, single frames, subtitles, blocking autoplay, screenshots, picture in picture, special ways for Netflix.
+**Left out on purpose** (decided by the owner, do not bring up again without a reason): sound delay, volume over 100 %, night mode, faster silent parts, double click zones, subtitles, blocking autoplay, picture in picture, special ways for Netflix.
 
 ## Next
 
@@ -33,6 +34,10 @@ The players on websites jump too far, hide the quality and all use other keys. M
 - **A frame without a video passes keys on** to the frame that has one. The background keeps no state, because browsers stop it at any time.
 - **Quality in three steps**: the player's own interface; the library behind it, caught when the page sets `Hls`, `dashjs` or `shaka`; at last the stream's list is trimmed to one quality, which needs a reload.
 - **Embedded Vimeo** answers questions to the sender. Asked from its own window it takes its answer for the next question, without end: `page/bridge.js` catches the answers.
+- **Backwards is made of parts that run forwards** (`reverse.js`). Jumping back picture by picture gave 9 pictures a second with 1080p H.264 and 1 to 4 with VP9 (without a graphics card), this way 20 and more, because every jump starts at the last full picture. Between two parts the video waits with speed 0, so the page hears no "pause". `volumechange`, `ratechange` and `ended` are kept from the page meanwhile. Loading further back in advance was tried and brought nothing measurable. Copy-protected videos are jumped through, because they cannot be drawn.
+- **Single frames** (`frames.js`): Chrome says which frame it shows after a jump. Firefox only repeats the place asked for, so there the video runs over a few frames once to learn their length. `tests/site/media/count.webm` carries the number in every frame and proves it.
+- **Screenshots without a new permission**: a link with `download`. When the page may not be read, `captureVisibleTab`. Firefox lets extensions read foreign videos, Chrome does not.
+- **Fast speeds from L are never stored**; pausing goes back to the speed from before.
 - **Netflix gets no jumps**, its player stops with an error when moved from outside.
 - **Positions are stored under a hash**, so the storage is no list of watched videos.
 - **Geometry uses `translate`, `rotate`, `scale`**, not `transform`, which pages use themselves.
@@ -47,4 +52,8 @@ The players on websites jump too far, hide the quality and all use other keys. M
 
 - Twitch and players with a loading of their own: no choice of quality.
 - JW Player is only tested with a stand-in, because it is not free.
+- Backwards: no sound, pictures 960 wide, and right after a jump into the middle it waits for what has to be loaded.
+- Single frames in Firefox can be off by one in videos with an uneven rhythm.
+- Files opened from the computer: Firefox 153+ and Chrome need the user's permission for that; the popup says so. In Chrome the screenshot of such a file is only the visible part.
+- Not tried: backwards on the real YouTube (video data is blocked in the cloud), and fullscreen of a local file in Chrome (the headless one refuses it).
 - Chrome installs it unpacked, there is no entry in the Chrome store.

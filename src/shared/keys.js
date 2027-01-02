@@ -65,6 +65,7 @@
     backSmall: ["forwardSmall", "overview_seconds", "jumpSmall"],
     backMedium: ["forwardMedium", "overview_seconds", "jumpMedium"],
     backLarge: ["forwardLarge", "overview_seconds", "jumpLarge"],
+    frameBack: ["frameForward", "overview_frame"],
     volumeDown: ["volumeUp", "overview_volume"],
     slower: ["faster", "overview_speed"],
     darker: ["brighter", "overview_bright"],

@@ -82,6 +82,12 @@ const answers = {
     });
   },
 
+  // For a screenshot of a video the page keeps to itself.
+  async visible(_message, sender) {
+    if (!sender.tab?.active) return null;
+    return api.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
+  },
+
   forget: ({ what }) => (["positions", "sites"].includes(what) ? api.storage.local.remove(what) : null),
   settings: ({ value }) => change("settings", () => rules.clean(value)),
 };

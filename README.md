@@ -54,14 +54,17 @@ The [settings](MANUAL.md#settings) and the [button in the toolbar](MANUAL.md#the
 | ← → | 10 seconds back or forward |
 | Shift + ← → | 30 seconds |
 | Ctrl + ← → | 60 seconds |
+| , and . | Exactly one frame back or forward |
 | U | Back to before the last jump |
 | ↑ ↓, M | Volume, mute |
 | Space, F | Pause, fullscreen |
+| **J, K, L** | **Backwards, pause or play, forwards, like in a video editor.** Each press of J or L is faster: 1×, 2×, 4×, 8× |
 | S, D, R | Slower, faster, normal |
 | G, H | Your usual speed (1.25×), quick look (1.75×) |
 | X held down | Double speed until you let go |
-| L | Loop: start, end, off |
+| A | Loop: start, end, off |
 | Q, B | Choose the quality, adjust the picture |
+| P | Save the picture as PNG or JPG, in the full size of the video |
 | 0 to 9 | Jump to 0 to 90 % |
 | **E** | **Shows all your keys on the video** |
 

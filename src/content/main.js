@@ -10,7 +10,7 @@
 (() => {
   const MCL = globalThis.MCL;
   if (!(document instanceof HTMLDocument) && !(document instanceof XMLDocument && document.documentElement?.localName === "html")) return;
-  const { logic, videos, player, picture, ui, keys } = MCL;
+  const { logic, videos, player, picture, ui, keys, reverse, frames, screenshot } = MCL;
   const api = globalThis.browser ?? globalThis.chrome;
 
   let settings = MCL.settings.clean(null);
@@ -28,7 +28,7 @@
   // Netflix stops with an error when its video is moved from outside. Its own
   // arrow keys keep working there.
   const NO_JUMPS = /(^|\.)netflix\.com$/;
-  const JUMPS = /^(back|forward|undoJump|percent|loop)/;
+  const JUMPS = /^(back|forward|undoJump|percent|loop|reverse|frame)/;
   // Here arrow up and down change to the next clip, which is the point of them.
   const clipFeed = () => /(^|\.)tiktok\.com$/.test(here.host) || /(^|\.)youtube\.com\/shorts\//.test(location.host + location.pathname);
 
@@ -45,7 +45,7 @@
   // --- State per video ------------------------------------------------------------
 
   const states = new WeakMap();
-  const fresh = () => ({ jumps: [], lastTime: 0, ownSeek: 0, loop: null, speed: null, speedTries: 0, began: 0, hold: null, autoPaused: false, resumed: false, saved: 0, qualityTries: 0, lastJump: null });
+  const fresh = () => ({ jumps: [], lastTime: 0, ownSeek: 0, loop: null, speed: null, speedTries: 0, began: 0, hold: null, autoPaused: false, resumed: false, saved: 0, qualityTries: 0, lastJump: null, shuttle: null, steps: 0, stepping: null });
   const stateOf = (video) => {
     let state = states.get(video);
     if (!state) states.set(video, (state = fresh()));
@@ -89,6 +89,7 @@
     state.ownSeek = Date.now();
     video.currentTime = target;
     state.lastTime = target;
+    return true;
   }
 
   function remember(state, from, kind) {
@@ -148,6 +149,7 @@
 
   function playPause(video) {
     stateOf(video).autoPaused = false;
+    endShuttle(video);
     if (video.paused || video.ended) {
       Promise.resolve(video.play()).catch(() => say(video, text("play_refused"), { time: 3000 }));
       say(video, text("playing"), { icon: "play", ...progress(video, video.currentTime) });
@@ -155,6 +157,108 @@
       video.pause();
       say(video, text("paused"), { icon: "pause", ...progress(video, video.currentTime) });
     }
+  }
+
+  // --- Backwards, stop, forwards (J, K, L)
+
+  // Speeds that come from pressing L again are only for now: pausing ends them.
+  function endShuttle(video) {
+    const state = stateOf(video);
+    if (state.shuttle === null) return;
+    const speed = state.shuttle;
+    state.shuttle = null;
+    setSpeed(video, speed, { keep: false, quiet: true });
+  }
+
+  function playForward(video) {
+    const state = stateOf(video);
+    state.autoPaused = false;
+    if (video.paused || video.ended) {
+      endShuttle(video);
+      Promise.resolve(video.play()).catch(() => say(video, text("play_refused"), { time: 3000 }));
+      say(video, speedText(video.playbackRate), { icon: "play", ...progress(video, video.currentTime) });
+      return;
+    }
+    const before = state.shuttle ?? video.playbackRate;
+    setSpeed(video, logic.faster(video.playbackRate), { keep: false, quiet: true });
+    state.shuttle = before;
+    say(video, speedText(video.playbackRate), { icon: "forward", ...progress(video, video.currentTime) });
+  }
+
+  function playReverse(video) {
+    const state = stateOf(video);
+    const now = reverse.of(video);
+    state.autoPaused = false;
+    if (!now) {
+      endShuttle(video);
+      remember(state, video.currentTime, "reverse");
+    }
+    reverse.start(video, now ? logic.faster(now.speed) : 1, {
+      from: range(video).start,
+      tell: (time, speed) => !ui.isOpen() && say(video, speedText(speed), { icon: "back", ...progress(video, time) }),
+      leave: (time) => Object.assign(state, { ownSeek: Date.now(), lastTime: time }),
+      atStart: () => say(video, text("paused"), { icon: "pause", ...progress(video, range(video).start) }),
+    });
+  }
+
+  function playStop(video, backwards) {
+    if (backwards) say(video, text("paused"), { icon: "pause", ...progress(video, video.currentTime) });
+    else playPause(video);
+  }
+
+  // --- Picture by picture
+
+  async function frameStep(video, direction, repeat) {
+    const state = stateOf(video);
+    // Every press counts, a held key only as fast as the video can follow.
+    if (state.stepping) {
+      if (!repeat) state.steps += direction;
+      return;
+    }
+    const mine = (state.stepping = {});
+    const go = () => state.stepping === mine;
+    state.steps = direction;
+    try {
+      if (!video.paused) await new Promise((done) => {
+        video.addEventListener("pause", done, { once: true }); // the page has to hear it
+        setTimeout(done, 300);
+        video.pause();
+      });
+      if (go()) endShuttle(video);
+      while (go() && state.steps !== 0 && video.paused) {
+        const way = Math.sign(state.steps);
+        state.steps -= way;
+        const moved = await frames.step(video, way, range(video), (v, time) => go() && seek(v, time));
+        if (!go()) return;
+        const time = video.currentTime;
+        const { part } = progress(video, time);
+        say(video, moved ? text("frame_step", way < 0 ? "−1" : "+1") : text("frame_none"), {
+          icon: way < 0 ? "back" : "forward", ...progress(video, time),
+          ...(part === undefined ? {} : { ends: [logic.formatExact(time, language), logic.formatTime(video.duration)] }),
+        });
+      }
+    } finally {
+      if (go()) state.stepping = null;
+    }
+  }
+
+  // --- The picture as a file
+
+  async function shoot(video) {
+    const time = video.currentTime;
+    // After playing backwards the video first has to show that place again.
+    if (video.seeking) await new Promise((done) => {
+      video.addEventListener("seeked", done, { once: true });
+      setTimeout(done, 3000);
+    });
+    const shot = await screenshot.take(video, time, { jpg: settings.shotFormat === "jpg", quality: settings.shotQuality / 100 }, async () => {
+      ui.hide(); // our own message does not belong into the picture
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return send({ type: "visible" });
+    }).catch(() => "none");
+    if (typeof shot === "string") return say(video, text(`shot_${shot}`), { time: 3000 });
+    const size = `${shot.width} × ${shot.height}`;
+    return say(video, text("shot_saved"), { icon: "camera", below: shot.full ? size : text("shot_visible", size), time: shot.full ? 2000 : 4000 });
   }
 
   const FULLSCREEN_BUTTONS = [
@@ -191,6 +295,8 @@
 
   function setSpeed(video, speed, { keep = true, quiet = false } = {}) {
     const state = stateOf(video);
+    leaveReverse(video); // also from the panel
+    state.shuttle = null;
     const next = logic.roundSpeed(speed);
     state.speed = next;
     state.speedTries = 0;
@@ -246,7 +352,7 @@
     // "timeupdate" comes only four times a second, too rough for short loops.
     const clock = setInterval(() => {
       if (stateOf(video).loop !== mine || !video.isConnected) return clearInterval(clock);
-      if (video.currentTime >= mine.b || video.ended) {
+      if (!reverse.of(video) && (video.currentTime >= mine.b || video.ended)) {
         seek(video, mine.a);
         if (video.paused && video.ended) video.play().catch(() => {});
       }
@@ -259,6 +365,7 @@
   function setPicture(video, wanted) {
     const now = logic.cleanPicture(wanted);
     picture.apply(video, now);
+    reverse.replace();
     if (settings.rememberPicture) saveSite({ picture: logic.pictureChanges(now) }, 400);
   }
   const PICTURE_KEYS = {
@@ -386,10 +493,12 @@
     darker: (v) => pictureKey(v, "darker"),
     zoomIn: (v) => pictureKey(v, "zoomIn"),
     zoomOut: (v) => pictureKey(v, "zoomOut"),
+    frameBack: (v, repeat) => frameStep(v, -1, repeat),
+    frameForward: (v, repeat) => frameStep(v, 1, repeat),
   };
   // These do nothing more while a key is held down.
   const ONCE = {
-    undoJump, playPause, fullscreen, mute, loop, overview,
+    undoJump, playPause: playStop, playStop, playForward, reverse: playReverse, screenshot: shoot, fullscreen, mute, loop, overview,
     speedNormal: (v) => setSpeed(v, 1),
     speedStandard: (v) => anchor(v, settings.speedStandard),
     speedCheck: (v) => anchor(v, settings.speedCheck),
@@ -404,11 +513,29 @@
     },
   };
 
+  // What may go on while the video runs backwards. Everything else ends that
+  // first, and the video goes on as it did before, or stays where it is.
+  const BACKWARDS = /^(reverse|fullscreen|overview|panel|brighter|darker|zoom|fit|rotate|pictureReset)/;
+  const STAYS = /^(play(Pause|Stop)|frame|screenshot)/;
+  function leaveReverse(video, action = "") {
+    const now = reverse.of(video);
+    if (!now) return false;
+    reverse.stop(video, { play: action === "playForward" || (now.playing && !STAYS.test(action)) });
+    return true;
+  }
+
   function run(video, action, repeat) {
-    if (action.startsWith("percent")) return repeat ? undefined : percent(video, Number(action.slice(7)));
+    if (repeat && (ONCE[action] || action.startsWith("percent"))) return undefined;
+    // Steps still waiting would take the video away from where it goes now.
+    if (!/^(frame|overview|screenshot)/.test(action)) stateOf(video).stepping = null;
+    const backwards = !BACKWARDS.test(action) && leaveReverse(video, action);
+    if (action.startsWith("percent")) return percent(video, Number(action.slice(7)));
     videos.touch(video);
-    if (ONCE[action]) return repeat ? undefined : ONCE[action](video);
-    return ACTIONS[action]?.(video);
+    if (backwards && action === "playForward") return say(video, speedText(video.playbackRate), { icon: "play", ...progress(video, video.currentTime) });
+    if (ONCE[action]) return ONCE[action](video, backwards);
+    const done = ACTIONS[action]?.(video, repeat);
+    reverse.replace(); // the picture may have been zoomed
+    return done;
   }
 
   // --- Keys -------------------------------------------------------------------------------
@@ -631,7 +758,10 @@
       // does not count, many pages reset the speed just then.
       const now = Date.now();
       if (now - lastInput < 500 && now - state.began > 1000) {
-        setSpeed(video, video.playbackRate, { quiet: true });
+        // A player that does not go as fast as L wants has not been told a wish.
+        const { shuttle } = state;
+        setSpeed(video, video.playbackRate, { quiet: true, keep: shuttle === null });
+        state.shuttle = shuttle;
       } else if (state.speedTries < 5) {
         state.speedTries++;
         video.playbackRate = state.speed;
@@ -654,7 +784,7 @@
 
   videos.eachRoot((root) => {
     for (const [name, react] of Object.entries(MEDIA)) {
-      (root === document ? MCL.listen.bind(null, root) : root.addEventListener.bind(root))(name, (e) => isVideo(e.target) && react(e.target), true);
+      (root === document ? MCL.listen.bind(null, root) : root.addEventListener.bind(root))(name, (e) => isVideo(e.target) && !reverse.of(e.target) && react(e.target), true);
     }
   });
 
@@ -708,6 +838,7 @@
   function autoPause(reason) {
     if (!isOn() || !(site[reason] ?? settings[reason])) return;
     for (const video of videos.all()) {
+      leaveReverse(video, "playStop");
       const v = videos.describe(video);
       if (!v.playing || v.muted) continue;
       stateOf(video).autoPaused = true;
@@ -723,7 +854,12 @@
       if (settings.playOnReturn && video.paused) Promise.resolve(video.play()).catch(() => {});
     }
   }
-  MCL.listen(document, "visibilitychange", () => (document.hidden ? autoPause("pauseOnTab") : autoPlay()));
+  MCL.listen(document, "visibilitychange", () => {
+    if (!document.hidden) return autoPlay();
+    // Nothing is drawn in a hidden tab, so nothing can run backwards there.
+    for (const video of videos.all()) leaveReverse(video, "playStop");
+    return autoPause("pauseOnTab");
+  });
 
   // A click into another frame of the page is a blur too. Only the top frame
   // knows whether the window really lost the focus, so it is asked.
@@ -883,6 +1019,7 @@
     use(stored.settings, stored.sites);
     if (JSON.stringify(site) === before) return;
     for (const video of videos.all()) {
+      if (site.off) leaveReverse(video);
       if (site.off) picture.apply(video, null);
       else applyPicture(video);
     }

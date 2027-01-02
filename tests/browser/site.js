@@ -32,6 +32,14 @@ const PAGES = {
   frame: page(`<h1>outside</h1><iframe id="f" allow="autoplay; fullscreen" allowfullscreen width="820" height="480" src="http://127.0.0.1:PORT/plain"></iframe><div class="long"></div>`),
   // Letterboxed like YouTube: the video has the size of the picture.
   letterbox: page(`<div class="box" id="box" style="width:600px;height:600px"><video id="v" src="${FILM}" style="position:absolute;width:600px;height:337.5px;left:0;top:131.25px"></video><button class="my-fullscreen-button" style="position:absolute;bottom:4px;right:4px" onclick="document.getElementById('box').requestFullscreen()">full</button></div>`),
+  // Nothing but a video, like a file opened in the browser.
+  bare: page(`<video id="v" src="${FILM}" controls style="display:block;width:800px;height:450px"></video>`),
+  // Every picture carries its own number, as stripes: made with ffmpeg,
+  // geq=lum='if(mod(floor(N/pow(2,floor(X/20))),2),235,16)', 23.976 per second.
+  count: page(`<div class="box" style="width:640px;height:360px"><video id="v" src="/media/count.webm"></video></div><script>window.number=()=>{const c=document.createElement("canvas");c.width=320;c.height=180;const x=c.getContext("2d");x.drawImage(document.querySelector("video"),0,0);let n=0;for(let i=0;i<16;i++)if(x.getImageData(i*20+10,90,1,1).data[0]>128)n+=2**i;return n};
+    window.told=[];for(const n of ["play","pause","volumechange"])document.querySelector("video").addEventListener(n,()=>told.push(n))</script>`),
+  // The file comes from another site, so the page may not read its pictures.
+  foreign: page(`<div class="box"><video id="v" src="http://127.0.0.1:PORT/media/film-720.webm"></video></div>`),
   rate: page(`<div class="box"><video id="v" src="${FILM}"></video></div><script>const v=document.querySelector("video");v.addEventListener("playing",()=>setTimeout(()=>{v.playbackRate=1},300))</script>`),
   sources: page(`<div class="box"><video id="v"><source src="${FILM}" label="720p" type="video/webm"><source src="/media/film-360.webm" label="360p" type="video/webm"></video></div>`),
   hls: stream('const hls=new Hls();hls.on(Hls.Events.ERROR,(_,d)=>trouble.push(d.details+" "+(d.error||d.reason||"")));hls.loadSource("/media/master.m3u8");hls.attachMedia(v);', ["hls.js/dist/hls.js"]),

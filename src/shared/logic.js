@@ -28,6 +28,13 @@
     return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
   }
 
+  // Hundredths too, for going picture by picture.
+  function formatExact(seconds, language) {
+    if (!Number.isFinite(seconds)) return "";
+    const hundredths = Math.max(0, Math.floor(seconds * 100 + 0.001));
+    return `${formatTime(Math.floor(hundredths / 100))}${language === "de" ? "," : "."}${String(hundredths % 100).padStart(2, "0")}`;
+  }
+
   function formatNumber(value, language, digits) {
     const text = Number(value.toFixed(digits)).toString();
     return language === "de" ? text.replace(".", ",") : text;
@@ -35,6 +42,32 @@
 
   // 1.0000000000000002 after many small steps must not show up anywhere.
   const roundSpeed = (speed) => clamp(Math.round(speed * 100) / 100, 0.1, 16);
+
+  // Each press of the same key is one step faster, up to the last one.
+  const SHUTTLE = [1, 2, 4, 8];
+  const faster = (speed) => SHUTTLE.find((step) => step > speed + 0.001) ?? SHUTTLE.at(-1);
+
+  // How long one picture lasts, from the starts of a few that followed each
+  // other. Files round these times, so a usual rate close by is taken instead.
+  const RATES = [24000 / 1001, 24, 25, 30000 / 1001, 30, 48, 50, 60000 / 1001, 60, 120];
+  function frameLength(starts) {
+    const gaps = starts.slice(1).map((time, i) => time - starts[i]).filter((gap) => gap > 0.002);
+    if (!gaps.length) return 0;
+    const whole = starts.at(-1) - starts[0];
+    const length = whole / Math.round(whole / Math.min(...gaps)); // some may be missing
+    const usual = RATES.map((rate) => 1 / rate).reduce((a, b) => (Math.abs(b - length) < Math.abs(a - length) ? b : a));
+    return Math.abs(usual - length) < length * 0.02 ? usual : length;
+  }
+
+  // The start of the picture shown at a time, from the start of a later one.
+  // Pictures in between may have been missed. The 0.03 is for rounded times.
+  const frameStart = (time, later, length) => later - Math.ceil((later - time) / length - 0.03) * length;
+
+  // A name every system takes: "Film 1-02-03.45.png".
+  function pictureName(title, seconds, ending) {
+    const name = String(title || "").replace(/[\\/:*?"<>|~%\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80).replace(/^[. ]+|[. ]+$/g, "");
+    return `${name || "Video"} ${formatExact(seconds, "en").replaceAll(":", "-") || "0"}.${ending}`;
+  }
 
   // 1920x800 is what people call 1080p. Upright videos count by their width.
   function nominalHeight(width, height) {
@@ -227,7 +260,7 @@
   }
 
   MCL.logic = {
-    clamp, jumpTarget, formatTime, formatNumber, roundSpeed, pickLevel, nominalHeight, siteName, cleanAddress, hasStartTime, hash, positionKey,
+    clamp, jumpTarget, formatTime, formatExact, formatNumber, pictureName, faster, frameLength, frameStart, roundSpeed, pickLevel, nominalHeight, siteName, cleanAddress, hasStartTime, hash, positionKey,
     PICTURE, FITS, cleanPicture, pictureChanges, pictureFilter, needsSvg, needsGeometry, geometry, isDecoration, isUsed, takesScrollKeys, score,
   };
 })();
