@@ -11,6 +11,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const drivers = require("./drivers.js");
 const { serve } = require("./site.js");
@@ -168,18 +169,228 @@ const CASES = {
 
   async "a loop from A to B"({ b, open, time }) {
     await open("plain");
-    await b.press("l");
+    await b.press("a");
     await b.eval("v.currentTime=21");
     await wait(250);
-    await b.press("l");
+    await b.press("a");
     near(await time(), 20, 0.3);
     await b.eval("v.play()");
     await wait(2300);
     const now = await time();
     assert.ok(now >= 19.9 && now < 21.3, `in the loop: ${now}`);
-    await b.press("l");
+    await b.press("a");
     await wait(1300);
     assert.ok((await time()) > 21.05, "goes on after the loop");
+  },
+
+  async "J, K, L: forwards faster with each press, pausing goes back to normal"({ b, open, osd, stored }) {
+    await open("plain");
+    const now = () => b.eval("[v.paused,v.playbackRate].join()");
+    for (const rate of [1, 2, 4, 8, 8]) {
+      await b.press("l");
+      assert.equal(await now(), `false,${rate}`);
+    }
+    assert.match(await osd(), /8×/);
+    await b.press("k");
+    assert.equal(await now(), "true,1");
+    await b.press("k");
+    assert.equal(await now(), "false,1");
+    await b.press("h");
+    await b.press("l");
+    assert.equal(await now(), "false,2");
+    await b.press("Space");
+    assert.equal(await now(), "true,1.75", "back to the speed chosen before");
+    await until(async () => (await stored()).sites?.localhost?.speed === 1.75, "only the chosen speed is stored");
+  },
+
+  async "J plays backwards, and the page does not notice how"({ b, open, time, osd }) {
+    await open("plain");
+    await b.eval("window.told=[];for(const n of ['volumechange','ratechange','ended','pause'])v.addEventListener(n,()=>told.push(n))");
+    await b.press("j");
+    assert.match(await osd(), /1×/);
+    await until(() => b.eval("v.nextSibling?.localName==='canvas'"), "the pictures are shown");
+    await wait(1500);
+    assert.equal(await b.eval("told.join()"), "");
+    await b.press("k");
+    const first = await time();
+    assert.ok(first < 19.3 && first > 17.5, `went back: ${first}`);
+    assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "true,false,1");
+    await until(() => b.eval("!document.querySelector('canvas')"), "the canvas is gone");
+    near(await time(), first, 0.01, "stays there");
+    await b.press("j");
+    await wait(600);
+    await b.press("k");
+    await b.press("j");
+    await wait(2200);
+    await b.press("k");
+    assert.ok((await time()) < first - 0.9, `J right after K: ${first} to ${await time()}`);
+    await b.eval(`v.currentTime=${first}`);
+    await wait(200);
+    for (let i = 0; i < 3; i++) await b.press("j");
+    await wait(1800);
+    await b.press("l");
+    const second = await time();
+    assert.ok(second < first - 2 && second > first - 9, `four times as fast: ${first} to ${second}`);
+    await wait(700);
+    assert.ok((await time()) > second + 0.3, "and on forwards");
+    assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "false,false,1");
+    await b.press("j");
+    await wait(500);
+    await b.press("ArrowRight");
+    assert.equal(await b.eval("v.paused"), false, "a jump ends it, and it plays as before");
+    assert.ok((await time()) > second + 9);
+    await b.press("u");
+    await b.press("u");
+    near(await time(), second + 1, 1.2, "and back to where J was pressed");
+  },
+
+  async "backwards: stops at the start, and a click on the page's pause counts"({ b, open, time }) {
+    await open("plain");
+    await b.eval("v.currentTime=1.5");
+    await wait(200);
+    await b.press("j");
+    await b.press("j");
+    await until(async () => (await time()) === 0 && (await b.eval("v.paused")), "the start");
+    await until(() => b.eval("!document.querySelector('canvas')"), "the canvas is gone");
+    await b.eval("v.currentTime=89.9");
+    await wait(200);
+    await b.press("j");
+    await wait(900);
+    await b.eval("v.pause()");
+    await wait(300);
+    const at = await time();
+    assert.ok(at > 87 && at < 89.8, `from the end: ${at}`);
+    assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "true,false,1");
+  },
+
+  async "backwards: a protected video cannot be drawn, so it is jumped through"({ b, open, time, osd }) {
+    await open("plain");
+    await b.eval(PROTECT);
+    await b.press("j");
+    await b.press("j");
+    await wait(2000);
+    assert.equal(await b.eval("document.querySelectorAll('canvas').length"), 0);
+    assert.match(await osd(), /2×/);
+    await b.press("k");
+    const at = await time();
+    assert.ok(at < 18.5 && at > 14, `went back: ${at}`);
+    assert.equal(await b.eval("[v.paused,v.muted,v.playbackRate].join()"), "true,false,1");
+    await b.press("j");
+    await wait(300);
+    await b.press("l");
+    await wait(300);
+    assert.equal(await b.eval("[v.paused,v.muted].join()"), "false,false");
+  },
+
+  async "backwards in a video that fills the screen itself, turned and in hidden parts"({ b, open, time }) {
+    await open("bare");
+    await b.press("f");
+    await until(() => b.eval("document.fullscreenElement?.id==='v'"), "fullscreen");
+    await b.press("j");
+    await until(() => b.eval("document.querySelector('canvas')?.matches(':popover-open')&&document.querySelector('canvas').getBoundingClientRect().width===innerWidth"), "canvas in front");
+    await b.press("f");
+    await until(() => b.eval("v.nextSibling?.localName==='canvas'&&v.nextSibling.offsetWidth===v.offsetWidth"), "back beside the video");
+    await b.press("k");
+    await open("letterbox");
+    await b.press("b");
+    await b.press("Escape");
+    await b.extension("(globalThis.browser??chrome).storage.local.set({settings:{keys:{rotate:'W'}}})");
+    await b.press("w");
+    await b.press("j");
+    await until(() => b.eval("v.nextSibling?.localName==='canvas'"), "canvas");
+    await b.press("w");
+    assert.ok(await b.eval("(()=>{const a=v.getBoundingClientRect(),c=v.nextSibling.getBoundingClientRect();return ['left','top','width','height'].every(n=>Math.abs(a[n]-c[n])<1.5)})()"), "turned like the video");
+    await b.press("k");
+    await open("shadow");
+    await b.press("j");
+    await wait(900);
+    await b.press("k");
+    assert.ok((await time()) < 19.8);
+  },
+
+  async "picture by picture, exactly one each time"({ b, open, osd }) {
+    await open("count", false);
+    const at = async (time) => {
+      await b.eval(`v.pause();v.currentTime=${time}`);
+      await wait(300);
+      return b.eval("number()");
+    };
+    // Once it has come to rest: Firefox runs over a few pictures at first.
+    const shows = async (number, why = "") => {
+      let last = -1;
+      for (let same = 0, i = 0; same < 4 && i < 60; i++) {
+        await wait(100);
+        const now = await b.eval("v.seeking?-2-performance.now():number()");
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+      assert.equal(last, number, why);
+    };
+    for (const time of [4, 7.31, 12.513]) {
+      const first = await at(time);
+      await b.press(".");
+      await shows(first + 1);
+      for (let i = 0; i < 4; i++) await b.press(".");
+      await shows(first + 5, "every press counts");
+      for (let i = 0; i < 7; i++) await b.press(",");
+      await shows(first - 2);
+    }
+    const back = await at(9);
+    await b.press(",");
+    await shows(back - 1, "back from a new place");
+    assert.match(await osd(), /−1 frame.*0:0[89]\.\d\d/s);
+    for (let i = 0; i < 40; i++) await b.press(",");
+    await shows(back - 41, "a long way");
+    assert.equal(await b.eval("told.join()"), "", "the page hears nothing of it");
+    await b.press("k");
+    await wait(500);
+    await b.press(",");
+    await until(async () => /−1 frame/.test(await osd()), "the step");
+    assert.equal(await b.eval("v.paused+told.join()"), "trueplay,pause", "stops a running video, and the page knows");
+    await at(0);
+    await b.press(",");
+    await until(async () => /No more frames/.test(await osd()), "the start");
+    await at(19.99);
+    await b.press(".");
+    await until(async () => /No more frames/.test(await osd()), "the end");
+  },
+
+  async "the picture as a file: full size, and what is visible where the page keeps it"({ b, open, osd, set }) {
+    const file = async () => {
+      const got = await until(() => b.files()[0], "a file");
+      const data = fs.readFileSync(got.path);
+      return { name: got.name, size: `${data.readUInt32BE(16)}x${data.readUInt32BE(20)}`, bytes: data.length };
+    };
+    await open("plain");
+    await b.press("p");
+    const full = await file();
+    assert.deepEqual([full.name, full.size], ["test 0-20.00.png", "1280x720"]);
+    assert.ok(full.bytes > 5000, `not empty: ${full.bytes}`);
+    await until(async () => /Picture saved.*1280 × 720/s.test(await osd()), "message");
+    await set({ shotFormat: "jpg", shotQuality: 30 });
+    await wait(200);
+    await b.press("p");
+    const small = await until(() => b.files()[0], "a JPG");
+    const jpg = fs.readFileSync(small.path);
+    assert.equal(small.name, "test 0-20.00.jpg");
+    assert.equal(jpg.readUInt16BE(0), 0xffd8);
+    await set({ shotFormat: "jpg", shotQuality: 100 });
+    await wait(200);
+    await b.press("p");
+    const large = fs.readFileSync((await until(() => b.files()[0], "a better JPG")).path);
+    assert.ok(large.length > jpg.length, `${large.length} and ${jpg.length}`);
+    await set({});
+    await open("foreign");
+    await b.press("p");
+    const other = await file();
+    // Firefox lets extensions read it all the same.
+    assert.equal(other.size, b.name === "firefox" ? "1280x720" : "800x450");
+    assert.ok(other.bytes > 2000, `not empty: ${other.bytes}`);
+    await open("plain");
+    await b.eval(PROTECT);
+    await b.press("p");
+    await until(async () => /copy-protected/.test(await osd()), "says why not");
+    assert.equal(b.files().length, 0);
   },
 
   async "carries on where it stopped, but not from a link with a time"({ b, open, time, set, stored, base }) {
@@ -399,7 +610,7 @@ const CASES = {
     await open("hostile", false);
     await b.eval("v.currentTime=20");
     await wait(300);
-    for (const key of ["ArrowRight", "q", "b", "e", "Escape", "b", "d", "m", "l"]) await b.press(key);
+    for (const key of ["ArrowRight", "q", "b", "e", "Escape", "b", "d", "m", "a"]) await b.press(key);
     near(await b.eval("v.currentTime"), 30, 0.2, "jumps all the same");
     near(await b.eval("v.playbackRate"), 1.05, 1e-6);
     assert.equal(await b.eval("v.muted"), true);
@@ -437,7 +648,7 @@ const CASES = {
       await b.press("ArrowRight");
       near(await time(), 30, 0.1, odd);
       const page = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelectorAll('.key').length),300))");
-      assert.equal(page, 29, `settings page with ${odd}`);
+      assert.equal(page, 35, `settings page with ${odd}`);
     }
     await set({}, {});
   },
@@ -446,7 +657,7 @@ const CASES = {
   async "wild pressing of keys does no harm"({ b, open, panel, osd }) {
     let seed = 7;
     const pick = (list) => list[(seed = (seed * 48271) % 2147483647) % list.length];
-    const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift+ArrowRight", "Ctrl+ArrowLeft", "Space", "u", "m", "s", "d", "r", "g", "h", "l", "q", "b", "e", "Escape", "5", "0", "z", "Enter", "Tab"];
+    const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift+ArrowRight", "Ctrl+ArrowLeft", "Space", "u", "m", "s", "d", "r", "g", "h", "a", "j", "k", "l", ",", ".", "q", "b", "e", "Escape", "5", "0", "z", "Enter", "Tab"];
     for (const name of ["plain", "letterbox", "sources", "shadow"]) {
       await open(name);
       for (let i = 0; i < 45; i++) {
@@ -457,7 +668,7 @@ const CASES = {
       await b.press("Escape");
       await b.press("r");
       // A loop may be on, and would rightly take a jump back to its start.
-      for (let i = 0; i < 4 && !/Loop off/.test(await osd()); i++) await b.press("l");
+      for (let i = 0; i < 4 && !/Loop off/.test(await osd()); i++) await b.press("a");
       await b.eval("v.pause();v.currentTime=20;if(document.activeElement)document.activeElement.blur()");
       await wait(200);
       await b.press("ArrowRight");
@@ -497,7 +708,7 @@ const CASES = {
   async "the settings page and the popup open without an error"({ b, set }) {
     await set({ language: "de" });
     const settings = await b.extension("new Promise((r)=>setTimeout(()=>r({title:document.querySelector('.brand-tag').textContent,keys:document.querySelectorAll('.key').length,left:document.body.textContent.match(/\\b(set|key|part|group)_\\w+/)?.[0]??''}),300))");
-    assert.deepEqual(settings, { title: "Einstellungen", keys: 29, left: "" });
+    assert.deepEqual(settings, { title: "Einstellungen", keys: 35, left: "" });
     const popup = await b.extension("new Promise((r)=>setTimeout(()=>r(document.querySelector('#settings').title),300))", "popup/popup.html");
     assert.equal(popup, "Einstellungen und Tasten");
   },
@@ -508,6 +719,9 @@ const CASES = {
     assert.equal((await stored()).settings.keys.mute, "Ctrl+Shift+K");
   },
 };
+
+// Makes the browser treat the video like one with copy protection.
+const PROTECT = `navigator.requestMediaKeySystemAccess('org.w3.clearkey',[{videoCapabilities:[{contentType:'video/webm;codecs="vp9"'}]}]).then((a)=>a.createMediaKeys()).then((k)=>v.setMediaKeys(k))`;
 
 // The list of qualities, without the tabs and the cross in front of it.
 const NAMES = "return [...p.querySelectorAll('button')].slice(4).map(x=>x.firstChild.textContent)";
@@ -541,7 +755,7 @@ const ABOUT = `(()=>{const x=document.querySelector("video");const can=(t)=>glob
 async function run(which, only, workers) {
   const server = await serve();
   const base = `http://localhost:${server.address().port}`;
-  const list = Object.entries(CASES).filter(([name]) => !only || name.includes(only));
+  const list = Object.entries(CASES).filter(([name]) => !only || new RegExp(only, "i").test(name));
   const failed = [];
   let index = 0;
   const work = async () => {

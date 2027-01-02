@@ -131,7 +131,8 @@ test("settings: broken values fall back, known ones stay", () => {
   assert.equal(clean.wheel, "always");
   assert.equal(clean.quality, 720);
   assert.equal(clean.keys.mute, "K");
-  assert.equal(clean.keys.loop, "L");
+  assert.equal(clean.keys.loop, "A");
+  assert.equal(clean.keys.playStop, "", "K has gone to mute");
   assert.ok(!("nonsense" in clean.keys) && !("other" in clean));
   assert.deepEqual(plain(settings.cleanSite({ off: false, speed: 99, quality: "x", pauseOnTab: false })), { pauseOnTab: false });
 });
@@ -182,6 +183,45 @@ test("new jump lengths, but never over what somebody chose", () => {
 test("a new action leaves the user's keys alone", () => {
   assert.equal(settings.clean({ keys: { mute: "E" } }).keys.overview, "");
   assert.equal(settings.clean({ keys: { mute: "M" } }).keys.overview, "E");
+});
+
+test("the loop moves from L to A, but never onto a key the user has given away", () => {
+  const old = { ...settings.KEYS, loop: "L" };
+  for (const name of ["reverse", "playStop", "playForward", "frameBack", "frameForward", "screenshot"]) delete old[name];
+  const keysOf = (own, edition = 2) => settings.clean({ edition, keys: { ...old, ...own } }).keys;
+  const moved = keysOf({});
+  assert.deepEqual([moved.loop, moved.playForward, moved.reverse, moved.playStop], ["A", "L", "J", "K"], "saved by 0.2.0");
+  const taken = keysOf({ mute: "A" });
+  assert.deepEqual([taken.mute, taken.loop, taken.playForward], ["A", "L", ""]);
+  const own = keysOf({ loop: "O", mute: "J" });
+  assert.deepEqual([own.loop, own.mute, own.reverse, own.playForward], ["O", "J", "", "L"]);
+  assert.equal(keysOf({ loop: "L" }, 3).loop, "L", "chosen in this version");
+});
+
+test("J and L get faster with each press", () => {
+  assert.deepEqual([1, 1.25, 2, 4, 8, 16].map(logic.faster), [2, 2, 4, 8, 8, 8]);
+});
+
+test("how long a picture lasts", () => {
+  const starts = (rate, list) => list.map((n) => Math.round((n / rate) * 1000) / 1000); // as in WebM
+  for (const [rate, list] of [[30, [7, 8, 9, 10, 11]], [60, [100, 102, 103, 105]], [25, [1, 2, 3]], [8, [3, 4, 5]], [24000 / 1001, [10, 11, 12, 13, 14, 15]]]) {
+    assert.ok(Math.abs(1 / logic.frameLength(starts(rate, list)) - rate) < 0.1, `${rate}`);
+  }
+  const near = (is, want) => assert.ok(Math.abs(is - want) < 0.002, `${is}, expected ${want}`);
+  near(logic.frameStart(4.0005, 4.04, 1 / 25), 4);
+  near(logic.frameStart(4.03, 4.12, 1 / 25), 4); // two were missed
+  near(logic.frameStart(7.2, 7.233, 1 / 30), 7.2);
+  near(logic.frameStart(0, 0.125, 1 / 8), 0);
+  assert.equal(logic.frameLength([1]), 0);
+  assert.equal(logic.frameLength([]), 0);
+});
+
+test("exact times and names of pictures", () => {
+  assert.equal(logic.formatExact(83.33, "en"), "1:23.33");
+  assert.equal(logic.formatExact(3600.05, "de"), "1:00:00,05");
+  assert.equal(logic.pictureName('A/B: "C"? <x>|..\\ 100% \u0000\u202e', 83.5, "png"), "A B C x .. 100 1-23.50.png");
+  assert.equal(logic.pictureName("../..", 0, "jpg"), "Video 0-00.00.jpg");
+  assert.equal(logic.pictureName("", 1, "png"), "Video 0-01.00.png");
 });
 
 test("nonsense in the storage never gets through", () => {

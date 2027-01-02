@@ -304,5 +304,5 @@
     if (panel && !owns(e)) close();
   }, true);
 
-  MCL.ui = { say, open, overview, close, owns, isOpen, showsKeys: () => isOpen() && panel.tab === "keys" };
+  MCL.ui = { say, hide, open, overview, close, owns, isOpen, showsKeys: () => isOpen() && panel.tab === "keys" };
 })();

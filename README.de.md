@@ -54,14 +54,17 @@ Die [Einstellungen](ANLEITUNG.md#einstellungen) und der [Knopf in der Symbolleis
 | ← → | 10 Sekunden zurück oder vor |
 | Umschalt + ← → | 30 Sekunden |
 | Strg + ← → | 60 Sekunden |
+| , und . | Genau ein Bild zurück oder vor |
 | U | Zurück vor den letzten Sprung |
 | ↑ ↓, M | Lautstärke, stumm |
 | Leertaste, F | Pause, Vollbild |
+| **J, K, L** | **Rückwärts, Pause oder abspielen, vorwärts, wie im Schnittprogramm.** Jeder Druck auf J oder L ist schneller: 1×, 2×, 4×, 8× |
 | S, D, R | Langsamer, schneller, normal |
 | G, H | Dein Standardtempo (1,25×), Schnellcheck (1,75×) |
 | X gedrückt halten | Doppeltes Tempo, bis du loslässt |
-| L | Schleife: Anfang, Ende, aus |
+| A | Schleife: Anfang, Ende, aus |
 | Q, B | Qualität wählen, Bild anpassen |
+| P | Speichert das Bild als PNG oder JPG, in voller Größe des Videos |
 | 0 bis 9 | Springt zu 0 bis 90 % |
 | **E** | **Zeigt alle deine Tasten auf dem Video** |
 

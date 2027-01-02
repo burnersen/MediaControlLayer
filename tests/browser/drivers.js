@@ -29,7 +29,9 @@ async function chrome(folder, { scale = 1, width = 1280, height = 900 } = {}) {
   const base = worker.url().replace(/background\.js$/, "");
   let page = context.pages()[0];
   const problems = [];
+  const files = [];
   const listen = (p) => {
+    p.on("download", async (d) => files.push({ name: d.suggestedFilename(), path: await d.path() }));
     p.on("pageerror", (e) => problems.push(String(e)));
     // What the extension caught itself is a mistake too, only without harm.
     p.on("console", (m) => m.text().startsWith("MediaControlLayer:") && problems.push(m.text()));
@@ -39,6 +41,7 @@ async function chrome(folder, { scale = 1, width = 1280, height = 900 } = {}) {
     name: "chrome",
     base,
     problems,
+    files: () => files.splice(0),
     goto: (url) => page.goto(url, { waitUntil: "load" }),
     eval: (code) => page.evaluate(code),
     press: async (combo) => page.keyboard.press(combo.replace("Ctrl", "Control")),
@@ -87,6 +90,7 @@ const KEY_CODES = { ArrowLeft: "\ue012", ArrowUp: "\ue013", ArrowRight: "\ue014"
 async function firefox(folder, { width = 1280, height = 900 } = {}) {
   const port = 4500 + Math.floor(Math.random() * 400);
   const bin = process.env.FIREFOX_BIN;
+  const downloads = temporary("downloads");
   const driver = spawn(process.env.GECKODRIVER || "geckodriver", ["--port", String(port), "--allow-system-access"], { stdio: "ignore", env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" } });
   const call = async (method, where, body) => {
     const answer = await fetch(`http://127.0.0.1:${port}${where}`, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -109,7 +113,7 @@ async function firefox(folder, { width = 1280, height = 900 } = {}) {
         "moz:firefoxOptions": {
           ...(bin ? { binary: bin } : {}),
           args: ["-headless", `-width=${width}`, `-height=${height + 86}`],
-          prefs: { "media.autoplay.default": 0, "media.volume_scale": "0.0", "intl.locale.requested": "en-US", "full-screen-api.warning.timeout": 0, "media.autoplay.blocking_policy": 0 },
+          prefs: { "media.autoplay.default": 0, "media.volume_scale": "0.0", "intl.locale.requested": "en-US", "browser.download.folderList": 2, "browser.download.dir": downloads, "browser.download.useDownloadDir": true, "browser.download.alwaysOpenPanel": false, "full-screen-api.warning.timeout": 0, "media.autoplay.blocking_policy": 0 },
         },
       },
     },
@@ -144,6 +148,16 @@ async function firefox(folder, { width = 1280, height = 900 } = {}) {
     name: "firefox",
     base,
     problems: [],
+    // Firefox writes into a ".part" first and leaves an empty file beside it.
+    files: () => {
+      const names = fs.readdirSync(downloads);
+      if (names.some((name) => name.endsWith(".part") || !fs.statSync(path.join(downloads, name)).size)) return [];
+      return names.map((name) => {
+        const to = path.join(temporary("taken"), name);
+        fs.renameSync(path.join(downloads, name), to);
+        return { name, path: to };
+      });
+    },
     goto: (url) => call("POST", `${s}/url`, { url }),
     eval: run,
     press: (combo) => {
@@ -199,6 +213,7 @@ async function firefox(folder, { width = 1280, height = 900 } = {}) {
     close: async () => {
       await call("DELETE", s).catch(() => {});
       driver.kill();
+      fs.rmSync(downloads, { recursive: true, force: true });
     },
   };
 }

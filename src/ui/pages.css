@@ -56,6 +56,10 @@ select option { background: var(--card); color: var(--fg); }
 .with-unit:focus-within { border-color: var(--navy); }
 .with-unit input[type=number] { width: 70px; padding: 7px 7px 7px 12px; border: 0; background: none; box-shadow: none; font-weight: 600; text-align: right; appearance: textfield; }
 .with-unit input::-webkit-inner-spin-button { display: none; }
+.set > .with-value { flex: none; display: flex; align-items: center; gap: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.with-value input { width: 150px; accent-color: var(--navy); }
+.with-value output { min-width: 46px; text-align: right; }
+.set.useless { opacity: .5; }
 .set select { width: auto; max-width: 60%; padding: 7px 10px; }
 .key { display: inline-flex; align-items: center; gap: 5px; padding: 2px; border: 0; border-radius: 9px; background: none; font-size: 13px; flex: none; }
 .key kbd { font: 650 12.5px/1.4 var(--font); min-width: 36px; padding: 4px 10px; text-align: center; border: 1px solid var(--key-edge); border-bottom-width: 3px; border-radius: 8px; background: var(--key); }

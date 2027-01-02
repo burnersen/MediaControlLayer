@@ -37,6 +37,38 @@ The arrow keys jump 10 seconds, with Shift 30, with Ctrl 60. The keys 0 to 9 jum
 
 In a live stream you can jump as far back as the site keeps it.
 
+## Backwards, stop, forwards: J, K, L
+
+As in a video editor:
+
+- **L** plays forwards, and each further press is faster: 2×, 4×, 8×.
+- **J** plays backwards, and gets faster with each press in the same way.
+- **K** pauses or plays. After that your normal speed counts again, also after Space. The fast speeds are never remembered for the site.
+
+Any other key for jumping, speed or sound ends playing backwards, and the video goes on as before. **U** takes you back to where you pressed J.
+
+No browser can play backwards by itself. The extension lets the video run silently through the part before, keeps its pictures for a moment and shows them in reverse. So there is no sound, the picture is a little less sharp while it runs, and how smooth it is depends on the video and the computer. Players only load onwards. Right after a jump into the middle, the part before has to be loaded first, and with a slow connection it stops for that now and then.
+
+## Frame by frame
+
+**,** goes exactly one frame back, **.** one forward, and a playing video is paused. Hold the key down to go on. In Firefox the first press lets the video run over a few frames for a moment, which tells the extension how long a frame lasts. With videos whose frames are not evenly spaced, like some recordings of a screen, it can be off by one there.
+
+## Save the picture
+
+**P** saves the picture of the video as a PNG in your downloads, in the full size the video is running in: with a 4K video that is 4K. In the settings you can choose JPG instead, with a slider for its quality: the files get smaller, but fine details suffer. Controls, messages and your own changes to the picture are not on it. If the quality is on automatic, look with **Q** whether the best one is playing.
+
+- **Chrome** does not let extensions read the picture when the video comes from another site or is a file from your computer. Then the visible part of the video is saved, with everything on it, and a message says so. Firefox saves the full size there too.
+- **Copy protection:** the browser gives away no picture of such videos, and the extension says so.
+
+## Video files from your computer
+
+All keys also work with a video file you open in the browser. Allow it once:
+
+- **Firefox** (153 or newer): Add-ons > MediaControlLayer > Permissions, switch on the access to local files.
+- **Chrome:** Extensions > MediaControlLayer > Details, switch on the access to file URLs.
+
+Then load the page with the video again. Which files play depends on the browser: MP4 with H.264 and WebM are safe, many MKV files are not.
+
 ## Choose the quality
 
 ![The list of qualities on the video](screenshots/03-quality-en.png)
@@ -65,7 +97,7 @@ The speed is remembered for the site. Live streams always start at normal speed.
 
 ## Loop
 
-**L** sets the start, **L** again the end, and the part repeats. The third press ends it.
+**A** sets the start, **A** again the end, and the part repeats. The third press ends it. Until version 0.2.0 this was on L.
 
 ## Carry on where you stopped
 
@@ -100,17 +132,19 @@ Click on a key and press the new one. Esc leaves it as it was, Backspace takes i
 
 - **No extension works on every site.** Browsers lock their own pages and their stores.
 - **Quality** can be chosen on YouTube, in embedded Vimeo videos, and with players made with hls.js, dash.js, Shaka Player, video.js, JW Player or Plyr, which is a large part of the web. Players that load their video in a way of their own, Twitch for example, offer no choice here.
-- **Netflix:** jumping from outside stops the video there with an error, so the arrow keys stay Netflix's own. Other services with copy protection are not tested.
+- **Netflix:** jumping from outside stops the video there with an error, so the arrow keys stay Netflix's own, and playing backwards and single frames are switched off there. Other services with copy protection are not tested.
 
 ## When something does not work
 
 | Problem | What to do |
 |---|---|
 | Nothing happens on any key | Reload the page. After installing, this is needed once for pages that were open. Then look at the button in the toolbar: is it on for this site? |
+| Nothing happens with a video file from your computer | See [Video files from your computer](#video-files-from-your-computer). |
 | "The extension is not allowed to work on websites yet." | Click **Allow** next to the message. Firefox: also under Add-ons > MediaControlLayer > Permissions. |
 | "The browser does not let this video start." | Browsers only let a video with sound start after a click on the page. Click on it once. |
 | "This page does not allow fullscreen here." | The page has forbidden fullscreen for an embedded video. Open the video on its own site. |
 | "This player offers no choice of quality." | See [limits](#where-it-has-limits). If the video has only just started, try again after a few seconds. |
+| "This video is copy-protected." | The browser gives no picture of it, see [Save the picture](#save-the-picture). |
 | Another extension does the same | Two extensions for the same keys get in each other's way. Switch one of them off. |
 
 ## Build it yourself

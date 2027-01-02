@@ -31,6 +31,9 @@
     quality: { kind: "choice", values: ["auto", 4320, 2160, 1440, 1080, 720, 480, 360], value: "auto" },
     rememberPicture: { kind: "flag", value: true },
 
+    shotFormat: { kind: "choice", values: ["png", "jpg"], value: "png" },
+    shotQuality: { kind: "number", min: 10, max: 100, value: 92 },
+
     osd: { kind: "flag", value: true },
     resume: { kind: "flag", value: true },
     resumeMinutes: { kind: "number", min: 1, max: 600, value: 5 },
@@ -49,7 +52,12 @@
     backLarge: "Ctrl+ArrowLeft",
     forwardLarge: "Ctrl+ArrowRight",
     undoJump: "U",
+    frameBack: ",",
+    frameForward: ".",
     playPause: "Space",
+    reverse: "J",
+    playStop: "K",
+    playForward: "L",
     fullscreen: "F",
     mute: "M",
     volumeUp: "ArrowUp",
@@ -60,9 +68,10 @@
     speedStandard: "G",
     speedCheck: "H",
     speedHold: "X",
-    loop: "L",
+    loop: "A",
     panelQuality: "Q",
     panelPicture: "B",
+    screenshot: "P",
     overview: "E",
     brighter: "",
     darker: "",
@@ -75,15 +84,15 @@
 
   // The groups in which the settings page and the overview show the keys.
   const GROUPS = {
-    group_jump: ["backSmall", "forwardSmall", "backMedium", "forwardMedium", "backLarge", "forwardLarge", "undoJump"],
-    group_play: ["playPause", "fullscreen", "mute", "volumeDown", "volumeUp"],
+    group_jump: ["backSmall", "forwardSmall", "backMedium", "forwardMedium", "backLarge", "forwardLarge", "frameBack", "frameForward", "undoJump"],
+    group_play: ["playPause", "reverse", "playStop", "playForward", "fullscreen", "mute", "volumeDown", "volumeUp"],
     group_speed: ["slower", "faster", "speedNormal", "speedStandard", "speedCheck", "speedHold"],
-    group_more: ["panelQuality", "panelPicture", "loop", "overview"],
+    group_more: ["panelQuality", "panelPicture", "loop", "screenshot", "overview"],
     group_picture: ["darker", "brighter", "zoomOut", "zoomIn", "fit", "rotate", "pictureReset"],
   };
 
   // Raised when a default changes that is stored with the settings anyway.
-  const EDITION = 2;
+  const EDITION = 3;
   const COMBO = /^(?:(?:Ctrl|Alt|Shift|Meta)\+){0,4}[^+\s]{1,30}$/;
 
   function cleanValue(rule, value) {
@@ -98,13 +107,17 @@
     const from = stored && typeof stored === "object" ? { ...stored } : {};
     // Until 0.1.0 a jump was 3 and 10 seconds. Whoever never changed that gets
     // the new lengths, also when other settings were saved.
-    if (!(from.edition >= EDITION) && from.jumpSmall === 3 && from.jumpMedium === 10) {
+    if (!(from.edition >= 2) && from.jumpSmall === 3 && from.jumpMedium === 10) {
       delete from.jumpSmall;
       delete from.jumpMedium;
     }
     const out = { edition: EDITION };
     for (const [name, rule] of Object.entries(TABLE)) out[name] = cleanValue(rule, from[name]);
-    const keys = from.keys && typeof from.keys === "object" ? from.keys : {};
+    const keys = {};
+    if (from.keys && typeof from.keys === "object") for (const action of Object.keys(KEYS)) if (action in from.keys) keys[action] = from.keys[action];
+    // Until 0.2.0 the loop was on L, which now plays forwards. It moves to A,
+    // but not when the user has given A to something else.
+    if (!(from.edition >= 3) && keys.loop === "L" && !Object.values(keys).includes("A")) delete keys.loop;
     out.keys = {};
     for (const [action, combo] of Object.entries(KEYS)) {
       const own = keys[action];

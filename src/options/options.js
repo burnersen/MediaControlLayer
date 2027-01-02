@@ -15,6 +15,7 @@
     { title: "part_jumps", icon: "forward", names: ["jumpSmall", "jumpMedium", "jumpLarge", "digits"] },
     { title: "part_speed", icon: "speed", names: ["speedStep", "speedStandard", "speedCheck", "speedHold", "rememberSpeed"] },
     { title: "part_quality", icon: "quality", names: ["quality", "rememberPicture"], hint: "quality_hint" },
+    { title: "part_shot", icon: "camera", names: ["shotFormat", "shotQuality"] },
     { title: "part_sound", icon: "sound", names: ["volumeStep", "wheel"] },
     { title: "part_behaviour", icon: "settings", names: ["osd", "resume", "resumeMinutes", "pauseOnTab", "pauseOnBlur", "playOnReturn"] },
     { title: "part_look", icon: "language", names: ["language", "theme"] },
@@ -26,7 +27,11 @@
     theme: { auto: "like_browser", light: "theme_light", dark: "theme_dark" },
     wheel: { off: "wheel_off", fullscreen: "wheel_fullscreen", always: "wheel_always" },
     quality: { auto: "quality_auto" },
+    shotFormat: { png: "shot_png", jpg: "shot_jpg" },
   };
+
+  const SLIDERS = ["shotQuality"];
+  const USELESS = { shotQuality: () => settings.shotFormat !== "jpg" };
 
   let settings = null;
   let sites = {};
@@ -90,6 +95,21 @@
         await save();
         draw();
       });
+    } else if (SLIDERS.includes(name)) {
+      input = make("input");
+      Object.assign(input, { type: "range", min: rule.min, max: rule.max, step: 1, value: settings[name], disabled: USELESS[name]?.() === true });
+      const number = make("output", "", `${input.value} %`);
+      input.addEventListener("input", () => (number.textContent = `${input.value} %`));
+      input.addEventListener("change", () => {
+        settings[name] = Number(input.value);
+        save();
+      });
+      const both = make("span", "with-value");
+      both.append(input, number);
+      input.id = `set-${name}`;
+      line.classList.toggle("useless", input.disabled);
+      line.append(both);
+      return line;
     } else {
       input = make("input");
       Object.assign(input, { type: "number", min: rule.min, max: rule.max, step: "any", value: settings[name] });

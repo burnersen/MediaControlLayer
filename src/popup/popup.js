@@ -18,6 +18,7 @@
   let site = {};
   let status = null;
   let allowed = true; // to work on websites at all
+  let files = true; // and on files of this computer
 
   const show = (id, on) => (get(id).hidden = !on);
   const speedText = (speed) => `${logic.formatNumber(speed, page.language(), 2)}×`;
@@ -25,6 +26,7 @@
   function draw() {
     show("nopage", !host && allowed);
     show("page", Boolean(host));
+    show("files", !files && !status && (!host || host === "file"));
     get("host").textContent = host;
     get("letter").textContent = [...host][0]?.toUpperCase() || "";
     get("on").checked = !site.off;
@@ -92,6 +94,7 @@
     host = logic.siteName(tab?.url || "");
     site = rules.cleanSite(stored.sites[host]);
     allowed = await api.permissions.contains(ALL_SITES);
+    files = (await api.extension?.isAllowedFileSchemeAccess?.()) ?? true;
     show("access", !allowed);
     draw();
     await ask();
